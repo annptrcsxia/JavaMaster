@@ -610,8 +610,8 @@ dotnet run --project JavaMaster.Api.csproj --launch-profile http -- --urls http:
 - **The Learn page still uses a fixed layout.** The API owns the path, but
   `Learn.html` has seven hardcoded nodes. Adding a new lesson in the database
   will not show it until the page is made data-driven.
-- **Java Basics 2 and Test have no questions yet.** Their Practice 2 and Test 1
-  pages are not built, so those nodes stay locked placeholders for now.
+- **Test has no questions yet.** Its Test 1 page is not built, so that node
+  stays a locked placeholder for now.
 - **Join Quiz / multiplayer is still a prototype.** It accepts a code but does
   not connect to a live game yet.
 - **Some settings are still browser-only** — sound preferences.
