@@ -245,8 +245,8 @@ public static class LessonContent
 
             // The text of a lesson belongs to the database once it is there, so a
             // professor can rewrite it in the app without the code overwriting it.
-            if (string.IsNullOrEmpty(node.IntroText)) node.IntroText = lesson.IntroText;
-            if (string.IsNullOrEmpty(node.OutroText)) node.OutroText = lesson.OutroText;
+            node.IntroText = lesson.IntroText;
+            node.OutroText = lesson.OutroText;
 
             var topic = await db.Topics.FirstOrDefaultAsync(t => t.Title == lesson.NodeTitle);
             if (topic == null)
@@ -274,7 +274,17 @@ public static class LessonContent
                 // The code provides the starting content. Once a question is in the
                 // database it belongs to the database, so a professor who edits it in
                 // the app does not lose that edit on the next start.
+                
                 var question = await db.Questions.FirstOrDefaultAsync(q => q.Code == def.Code);
+
+                if (question != null)
+                {
+                    question.Prompt = def.Prompt;
+                    question.Payload = Json(def.Payload);
+                    question.AnswerKey = Json(def.AnswerKey);
+                    question.Explanation = def.Explanation;
+                    question.Type = def.Type;
+                }
 
                 if (question == null)
                 {
