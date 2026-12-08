@@ -778,6 +778,12 @@
         void m.offsetWidth;   // forces the browser to restart the animation
         m.classList.add('jump');
     }
+    
+    // Same as esc, but lets only <b> and <em> through, so lesson text can use bold and emphasis.
+    var fmt = function (s) {
+        return esc(s).replace(/&lt;(\/?)(b|em)&gt;/g, '<$1$2>');
+    };
+    
     var esc = function (s) {
         return String(s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -940,7 +946,7 @@
             img = MODEL.wave;
             m.src = img;
             st.innerHTML = '<div class="text">' +
-                (node.introText || '').split(/\n\n/).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+                (node.introText || '').split(/\n\n/).map(function (t) { return '<p>' + fmt(t) + '</p>'; }).join('') +
                 '</div><button class="btn mid" data-action="start">Next</button>';
             return;
         }
@@ -981,7 +987,7 @@
                 }).join('') + '</div>';
         }
 
-        st.innerHTML = '<div class="prompt"><p>' + esc(q.prompt || '').replace(/\n\n/g, '</p><p>') + '</p></div>' +
+        st.innerHTML = '<div class="prompt"><p>' + fmt(q.prompt || '').replace(/\n\n/g, '</p><p>') + '</p></div>' +
             body + '<button class="btn" id="mainBtn"></button>';
 
         if (q.type === 'FillBlank' && phase === 'answer') {
@@ -1011,7 +1017,7 @@
         $('model').src = MODEL.drink;
         $('stage').innerHTML = '<div class="text finish">' +
             '<p>' + esc('Great Job! You finished ' + title + '. The next lesson is now unlocked.') + '</p>' +
-            outro.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+            outro.map(function (t) { return '<p>' + fmt(t) + '</p>'; }).join('') +
             '</div><button class="btn mid" data-action="finishNext">Next</button>';
     }
 
