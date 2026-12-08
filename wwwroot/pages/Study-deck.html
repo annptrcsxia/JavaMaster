@@ -689,6 +689,11 @@
         color: #e0966f;
         }
         .card .bs button.p { background: #c8662d; border-color: #c8662d; color: #fff; }
+
+        .sum-msg { min-height: 20px; margin-top: 22px; font-size: 15px; color: #ff8a94; text-align: center; }
+        .done-desc { width: min(340px, 86vw); margin: 0 0 34px; font-size: 16px; line-height: 1.4; color: #d9b78f; }
+        .rbtn.edge { box-shadow: 0 6px 0 #3a2a9a; }
+        .rbtn.edge:active { transform: translateY(3px); box-shadow: 0 3px 0 #3a2a9a; }
     </style>
 </head>
 <body>
@@ -721,6 +726,7 @@
         <div class="stat">Questions answered: <b id="statAnswered">0</b></div>
         <div class="stat">Accuracy: <b id="statAccuracy">0%</b></div>
       </div>
+      <p class="sum-msg" id="sumMsg" role="status"></p>
     </section>
 
     <!-- Out of hearts -->
@@ -767,17 +773,7 @@
     <button class="action-btn" id="actionBtn">Check</button>
 
     <!-- Reward screen -->
-    <section class="reward-view" id="rewardView">
-      <div class="done">
-        <img src="/icons/rewards.png" alt="hands with rewards">
-        <h1>COMPLETED!</h1>
-        <div class="rew">
-          <div class="l"><b id="rewardDeck">Starter</b><b id="xpNum">120</b><b>Coins</b><b id="rewardCoins">+30</b></div>
-          <div class="earn">EARNED<div id="rewardXp">120 XP</div></div>
-        </div>
-        <button class="rbtn" id="rewardBtn">Get reward</button>
-      </div>
-    </section>
+    <section class="reward-view" id="rewardView"></section>
 
     <!-- Finished screen (UI only) -->
     <section class="fail-view finish-view" id="finishView">
@@ -921,11 +917,11 @@
     const curQid = () => order[index];
     let mode = "quiz"; // quiz | summary | reward
     const REWARD = { deck: "Starter", xp: 120, coins: 30 };
-    const PASS_ACCURACY = 60;  // % needed on first try to pass
+    const FAIL_ACCURACY = 40;  // this accuracy or below = failed. Same number as DeckFailAccuracy in GameRules.cs
     const REFILL_COST = 3;
     const MAX_HINTS_PER_Q = 2; // max hints per question     // potions per heart refill
     const FAIL_MSG_HEARTS = "You ran out of hearts this time. Review the lesson, then try this deck again. Every mistake helps you learn!";
-    const FAIL_MSG_ACCURACY = "You need at least " + PASS_ACCURACY + "% accuracy to pass. Review the lesson and give this deck another go!";
+    const FAIL_MSG_ACCURACY = "You need more than " + FAIL_ACCURACY + "% accuracy to pass. Review the lesson and give this deck another go!";
     let outOfHearts = false;   // true if student chose "Go to your results" after losing all hearts
 
     // ---- els ----
@@ -1146,7 +1142,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       const answered = states.filter(s => s.status === "correct").length;
       const right = states.filter(s => s.firstTry === true).length;
       const accuracy = Math.round((right / QUESTIONS.length) * 100);
-      const failed = outOfHearts || accuracy < PASS_ACCURACY;
+      const failed = outOfHearts || accuracy <= FAIL_ACCURACY;
       return { answered, accuracy, failed };
     }
 
@@ -1166,6 +1162,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
         $("statAnswered").textContent = s.answered;
         $("statAccuracy").textContent = s.accuracy + "%";
         document.querySelector(".summary-title").textContent = s.failed ? "Deck results!" : "Deck complete!";
+        $("sumMsg").textContent = "";
         counterEl.textContent = QUESTIONS.length + "/" + QUESTIONS.length;
         progressEl.innerHTML = "";
         QUESTIONS.forEach((_, i) => {
@@ -1177,10 +1174,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
         actionBtn.disabled = false;
       } else if (mode === "reward") {
         $("bgMusic").pause(); sfx("completedSound");
-        $("rewardDeck").textContent = REWARD.deck;
-        $("xpNum").textContent = REWARD.xp;
-        $("rewardCoins").textContent = "+" + REWARD.coins;
-        $("rewardXp").textContent = REWARD.xp + " XP";
+        renderReward();
       } else if (mode === "fail") {
         $("failMsg").textContent = outOfHearts ? FAIL_MSG_HEARTS : FAIL_MSG_ACCURACY;
       }
@@ -1636,7 +1630,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     }
 
     actionBtn.addEventListener("click", () => {
-      if (mode === "summary") { mode = stats().failed ? "fail" : "reward"; return render(); }
+      if (mode === "summary") return finishDeck();
       const st = states[curQid()];
       if (st.status === "revealed") {
         requeueCurrent();                       // revealed = not answered, repeats later
@@ -1663,7 +1657,6 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       mode = "summary";
       render();
     });
-    $("rewardBtn").addEventListener("click", getReward);
     revealBtn.addEventListener("click", reveal);
     hintBtn.addEventListener("click", useHint);
     potionBtn.addEventListener("click", usePotion);
@@ -1678,24 +1671,70 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
 
     /* ---------- Claim reward ---------- */
     let claimed = false;
-    function saveReward() {
-      try {
-        const xp = parseInt(localStorage.getItem("totalXP")) || 0;
-        const c = parseInt(localStorage.getItem("coins")) || 80;
-        localStorage.setItem("totalXP", xp + REWARD.xp);
-        localStorage.setItem("coins", c + REWARD.coins);
-      } catch (e) {}
+    let result = null;       // the server's answer after Finish
+    let finishing = false;
+
+    // No deck id (the 5 test questions): nothing is saved
+    function testResult(s) {
+      return { reason: s.failed ? "failed" : "paid", failed: s.failed, accuracy: s.accuracy,
+               xpBefore: 0, xpAfter: 120, xpEarned: 120, coinsEarned: 30,
+               rankBefore: "Starter", rankAfter: "Starter", minCardsForReward: 5 };
     }
+
+    // Finish: the server pays by accuracy and says what happened
+    async function finishDeck() {
+      if (finishing) return;
+      finishing = true;
+      actionBtn.disabled = true;
+      $("sumMsg").textContent = "";
+      const s = stats();
+      const right = states.filter(x => x.firstTry === true).length;
+      try {
+        result = deckId
+          ? await api("/decks/" + encodeURIComponent(deckId) + "/complete", {
+              method: "POST",
+              body: JSON.stringify({ firstTryCorrect: right, total: QUESTIONS.length, outOfHearts })
+            })
+          : testResult(s);
+      } catch (e) {
+        finishing = false;
+        actionBtn.disabled = false;
+        $("sumMsg").textContent = e.message || "Could not save your result. Try again.";
+        return;
+      }
+      finishing = false;
+      mode = result.failed ? "fail" : "reward";
+      render();
+    }
+
+    function renderReward() {
+      const r = result || {};
+      if (r.reason === "paid") {
+        $("rewardView").innerHTML = `<div class="done"><img src="/icons/rewards.png" alt="hands with rewards"><h1>COMPLETED!</h1>
+          <div class="rew"><div class="l"><b id="rankName">${escHtml(r.rankBefore)}</b><b id="xpNum">${r.xpBefore}</b><b>Coins</b><b>+${r.coinsEarned}</b></div><div class="earn">EARNED<div>${r.xpEarned} XP</div></div></div>
+          <button class="rbtn" id="rewardBtn" onclick="getReward()">Get reward</button></div>`;
+      } else {
+        const msg = r.reason === "too-small"
+          ? "Decks with fewer than " + r.minCardsForReward + " cards don't give rewards."
+          : "You already earned the full reward from this deck today. Come back tomorrow!";
+        $("rewardView").innerHTML = `<div class="done"><img src="/icons/done.png" alt=""><h1>COMPLETED!</h1>
+          <p class="done-desc">${msg}</p>
+          <button class="rbtn edge" id="rewardBtn" onclick="getReward()">Continue</button></div>`;
+      }
+    }
+
     function getReward() {
       if (claimed) return;
       claimed = true;
-      saveReward();
+      const r = result || {};
+      if (r.reason !== "paid") { mode = "finish"; render(); return; }   // nothing to claim
       const b = $("rewardBtn");
       b.textContent = "Reward claimed"; b.classList.add("claimed"); b.disabled = true;
       setTimeout(() => { mode = "finish"; render(); }, 2300);   // set first, animation can't block it
-      const r = b.getBoundingClientRect();
-      coinBurst(r.left + r.width / 2, r.top + r.height / 2);
-      const xn = $("xpNum"); if (xn) countDown(xn, REWARD.xp, 0, 1200);
+      const rect = b.getBoundingClientRect();
+      coinBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      countDown($("xpNum"), r.xpBefore, r.xpAfter, 1200);       // XP counts up to the new total
+      setTimeout(() => { const n = $("rankName"); if (n) n.textContent = r.rankAfter; }, 1250);
     }
     function countDown(el,from,to,d){const t0=performance.now();(function f(n){const t=Math.min((n-t0)/d,1),e=1-Math.pow(1-t,3);el.textContent=Math.round(from+(to-from)*e);if(t<1)requestAnimationFrame(f)})(t0)}
 

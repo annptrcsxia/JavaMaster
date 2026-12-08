@@ -300,6 +300,10 @@ function refreshModal() {
 }
 
 function openModal() {
+    if (cards.length >= MAX_CARDS && editingId === null) {
+        alert('A deck can have at most ' + MAX_CARDS + ' cards.');
+        return;
+    }
     lastFocus = document.activeElement;
     picked = current;
     buildList();
@@ -347,6 +351,7 @@ let editingId = null;   // card being edited on the left
 let confirmId = null;   // card showing the delete warning
 let newCardId = null;   // card that was just added, so only it animates
 const MIN_CARDS = 1;    // cards needed before Publish turns on
+const MAX_CARDS = 35;   // keep the same number as DeckMaxCards in GameRules.cs
 let correct = -1;       // index (0-3) of the correct option in the form
 
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -1649,6 +1654,7 @@ async function loadForEdit() {
     if (!/^\d+$/.test(id)) { location.replace('/pages/Lobby.html'); return; }
     try {
         const deck = await JM.deck(id);
+        if (!deck.isOwner) { location.replace('/pages/Lobby.html'); return; }   // public deck, not yours
         currentDeckId = deck.id;
 
         cards.length = 0;

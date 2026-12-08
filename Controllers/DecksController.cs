@@ -23,6 +23,7 @@ public class DecksController : ControllerBase
 
     public record DeckRequest(string? Name, string? Share, int Cover, JsonElement[]? Cards);
     public record ShareRequest(string? Share);
+    public record CompleteRequest(int FirstTryCorrect, int Total, bool OutOfHearts);
 
     private sealed class ValidationError : Exception
     {
@@ -65,10 +66,15 @@ public class DecksController : ControllerBase
     {
         var user = await _me.GetAsync();
         var deck = await _db.Decks.Include(d => d.Cards)
-            .FirstOrDefaultAsync(d => d.Id == id && d.OwnerUserId == user.Id);
+            .FirstOrDefaultAsync(d => d.Id == id);
         if (deck == null) return NotFound(new { error = "Deck not found." });
 
-        return Ok(ToDetail(deck, deck.Cards));
+        var isOwner = deck.OwnerUserId == user.Id;
+        // Private decks stay hidden from everyone else. 404, not 403, so ids do not leak.
+        if (!isOwner && deck.Share != "public")
+            return NotFound(new { error = "Deck not found." });
+
+        return Ok(ToDetail(deck, deck.Cards, isOwner));
     }
 
 // Play a Shared Deck: finds a Public deck by its code. Any user can look up a Public deck.
@@ -149,6 +155,86 @@ public class DecksController : ControllerBase
         return Ok(ToDetail(deck, v.cards));
     }
 
+    // Finish a deck: pays XP and coins by accuracy. One payout per player, per deck, per day.
+    // A repeat on the same day only pays what is still missing up to the full reward.
+    [HttpPost("{id:int}/complete")]
+    public async Task<IActionResult> Complete(int id, [FromBody] CompleteRequest req)
+    {
+        var user = await _me.GetAsync();
+        var deck = await _db.Decks.Include(d => d.Cards).FirstOrDefaultAsync(d => d.Id == id);
+        // Same access rule as Get: your own deck, or a Public one
+        if (deck == null || (deck.OwnerUserId != user.Id && deck.Share != "public"))
+            return NotFound(new { error = "Deck not found." });
+
+        var total = deck.Cards.Count;
+        if (req.Total != total || req.FirstTryCorrect < 0 || req.FirstTryCorrect > total)
+            return BadRequest(new { error = "Invalid result." });
+
+        var accuracy = (int)Math.Round(100.0 * req.FirstTryCorrect / total, MidpointRounding.AwayFromZero);
+        var failed = req.OutOfHearts || accuracy <= GameRules.DeckFailAccuracy;
+        var tooSmall = total < GameRules.DeckMinCardsForReward;
+        var earnedPercent = tooSmall ? 0 : DeckRewardRules.PercentFor(accuracy, req.OutOfHearts);
+
+        var today = StreakService.Today();
+        var payout = await _db.DeckPayouts.FindAsync(user.Id, id, today);
+        var paidBefore = payout?.PaidPercent ?? 0;
+
+        // Cumulative math, so top-ups never lose a coin to rounding
+        var due = GameRules.DeckFullXp * earnedPercent / 100;
+        var paid = GameRules.DeckFullXp * paidBefore / 100;
+        var xp = Math.Max(0, due - paid);
+        var dueCoins = GameRules.DeckFullCoins * earnedPercent / 100;
+        var paidCoins = GameRules.DeckFullCoins * paidBefore / 100;
+        var coins = Math.Max(0, dueCoins - paidCoins);
+
+        var ranks = await _db.Ranks.ToListAsync();
+        var xpBefore = user.TotalXp;
+        var rankBefore = RankCalculator.For(xpBefore, ranks);
+
+        user.TotalXp += xp;
+        if (xp > 0) user.XpUpdatedAt = DateTime.UtcNow;
+        user.Coins += coins;
+
+        // Playing a deck that pays counts as an active day (once per day, like lessons)
+        var streakBonus = earnedPercent > 0 ? StreakService.RecordActivity(user) : 0;
+
+        if (earnedPercent > paidBefore)
+        {
+            if (payout == null)
+            {
+                payout = new DeckPayout { UserId = user.Id, DeckId = id, Date = today };
+                _db.DeckPayouts.Add(payout);
+            }
+            payout.PaidPercent = earnedPercent;
+        }
+
+        try { await _db.SaveChangesAsync(); }
+        catch (DbUpdateException)
+        {
+            // two finishes at the same moment: the second one loses
+            return Conflict(new { error = "Already submitted. Try again." });
+        }
+
+        var reason = failed ? "failed"
+                   : tooSmall ? "too-small"
+                   : (xp == 0 && coins == 0) ? "already-paid"
+                   : "paid";
+        var rankAfter = RankCalculator.For(user.TotalXp, ranks);
+
+        return Ok(new
+        {
+            reason,
+            failed,
+            accuracy,
+            percentEarned = earnedPercent,
+            minCardsForReward = GameRules.DeckMinCardsForReward,
+            xpBefore, xpAfter = user.TotalXp, xpEarned = xp,
+            coinsEarned = coins, streakBonus, coinsTotal = user.Coins,
+            rankBefore = rankBefore.Name, rankAfter = rankAfter.Name,
+            streak = user.CurrentStreak
+        });
+    }
+
     // Public / Private: does NOT move UpdatedAt
     [HttpPatch("{id:int}/share")]
     public async Task<IActionResult> SetShare(int id, [FromBody] ShareRequest req)
@@ -177,7 +263,7 @@ public class DecksController : ControllerBase
         return GameRules.DeckQuestionTypes.Where(set.Contains).ToArray();
     }
 
-    private static object ToDetail(Deck d, IEnumerable<DeckCard> cards)
+    private static object ToDetail(Deck d, IEnumerable<DeckCard> cards, bool isOwner = true)
     {
         var list = cards.OrderBy(c => c.Position).ToList();
         return new
@@ -186,7 +272,8 @@ public class DecksController : ControllerBase
             name = d.Name,
             share = d.Share,
             cover = d.CoverNumber,
-            shareCode = d.ShareCode,
+            shareCode = isOwner ? d.ShareCode : "",   // only the owner needs the code
+            isOwner = isOwner,
             items = list.Count,
             types = OrderTypes(list.Select(c => c.Type)),
             cards = list.Select(ToCard).ToList(),

@@ -545,10 +545,15 @@
             $('ovDeck').hidden = !deck;
             $('ovEmpty').hidden = !!deck;
             if (!deck) return;     
-            $('ovShare').addEventListener('click', () => JMShare.open(deck.id, $('ovShare')));
-            $('ovEdit').addEventListener('click', () => {
-                location.href = '/pages/Building-deck.html?id=' + encodeURIComponent(deck.id);
-            });
+            if (deck.isOwner) {
+                $('ovShare').addEventListener('click', () => JMShare.open(deck.id, $('ovShare')));
+                $('ovEdit').addEventListener('click', () => {
+                    location.href = '/pages/Building-deck.html?id=' + encodeURIComponent(deck.id);
+                });
+            } else {
+                $('ovShare').style.display = 'none';   // not your deck: no Share, no Edit
+                $('ovEdit').style.display = 'none';
+            }
 
             $('ovStudy').addEventListener('click', () => {
                 location.href = '/pages/Study-deck.html?id=' + encodeURIComponent(deck.id);

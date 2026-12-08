@@ -108,6 +108,25 @@ namespace JavaMaster.Api.Migrations
                     b.ToTable("DeckCards");
                 });
 
+            modelBuilder.Entity("JavaMaster.Api.Entities.DeckPayout", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DeckId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PaidPercent")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "DeckId", "Date");
+
+                    b.ToTable("DeckPayouts");
+                });
+
             modelBuilder.Entity("JavaMaster.Api.Entities.ErrorRule", b =>
                 {
                     b.Property<int>("Id")

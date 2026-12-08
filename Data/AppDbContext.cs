@@ -26,6 +26,7 @@ public class AppDbContext : DbContext
     public DbSet<DeckCard> DeckCards => Set<DeckCard>();
     public DbSet<ErrorRule> ErrorRules => Set<ErrorRule>();
     public DbSet<PracticePass> PracticePasses => Set<PracticePass>();
+    public DbSet<DeckPayout> DeckPayouts => Set<DeckPayout>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -110,5 +111,8 @@ public class AppDbContext : DbContext
         });
 
         b.Entity<PracticePass>(e => e.HasKey(x => new { x.UserId, x.LearnNodeId, x.ItemId }));
+
+        // One row per player, per deck, per day
+        b.Entity<DeckPayout>(e => e.HasKey(x => new { x.UserId, x.DeckId, x.Date }));
     }
 }

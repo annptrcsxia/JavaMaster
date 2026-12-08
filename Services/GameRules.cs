@@ -19,7 +19,7 @@ public static class GameRules
     // Decks
     public const int DeckNameMaxLength = 30;
     public const int DeckMinCards = 1;
-    public const int DeckMaxCards = 50;
+    public const int DeckMaxCards = 35;
     public const int DeckCoverCount = 6;
     public const int DeckShareCodeLength = 6;
     public const int DeckQuestionMaxLength = 200;
@@ -32,6 +32,21 @@ public static class GameRules
     public const int DeckMaxBlanks = 5;
     public const int DeckAnswerMaxLength = 40;       // blank answers and decoys
     public const int DeckMaxDecoys = 5;
+
+    // Deck rewards: full amount, paid per deck per day
+    public const int DeckFullXp = 120;
+    public const int DeckFullCoins = 30;
+    public const int DeckFailAccuracy = 40;   // this accuracy or below = failed, no rewards
+    public const int DeckMinCardsForReward = 5;   // decks with fewer cards can be played, but pay nothing
+
+    // (minimum accuracy, percent of the full reward). Checked from the top.
+    public static readonly (int MinAccuracy, int Percent)[] DeckRewardTiers =
+    {
+        (90, 100),
+        (80, 75),
+        (60, 50),
+        (41, 25)
+    };
 
     public static readonly string[] DeckShareValues = { "public", "private" };
     public static readonly string[] DeckQuestionTypes =
