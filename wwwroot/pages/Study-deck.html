@@ -579,6 +579,9 @@
         .answer.pair-2 { background: #ffd2a8; color: #6a3a10; border-color: #e0975a; box-shadow: 0 4px 0 #e0975a; }
         .answer.pair-3 { background: #b8efe3; color: #135a4b; border-color: #5fbfaa; box-shadow: 0 4px 0 #5fbfaa; }
         .answer.pair-4 { background: #ffc4e6; color: #6a1a4b; border-color: #e070b0; box-shadow: 0 4px 0 #e070b0; }
+        .answer.pair-5 { background: #e6dcc0; color: #4a4020; border-color: #b8a878; box-shadow: 0 4px 0 #b8a878; }
+        .answer.pair-6 { background: #d9dde6; color: #2f3548; border-color: #98a0b4; box-shadow: 0 4px 0 #98a0b4; }
+        .answer.pair-7 { background: #d8b8c8; color: #4a2a3a; border-color: #a67a90; box-shadow: 0 4px 0 #a67a90; }
     
                 /* ---------- fill in the blanks (code) ---------- */
         .answers.fill { display: block; width: min(100%, 543px); }
@@ -820,9 +823,10 @@
 
   <canvas id="coins" aria-hidden="true"></canvas>
 
+<script src="/js/api.js"></script>
   <script>
     // ---- data (5 questions for testing) ----
-    const QUESTIONS = [
+    let QUESTIONS = [
       { type: "tf", q: "Java code is compiled into bytecode that can run on any platform equipped with a Java Virtual Machine (JVM).", options: ["True", "False"], answer: 0 },
       { type: "match", q: "Match the corresponding data type according to the given values.", pairs: [["int", "67"], ["String", "Hello World"], ["double", "91.88"]] },
       { type: "mc", q: "What is the extension of a compiled Java file?", options: [".java", ".class", ".js", ".txt"], answer: 1 },
@@ -913,7 +917,7 @@
       return st;
     };
     let order = shuffle(QUESTIONS.map((_, i) => i));   // shuffled question order
-    const states = QUESTIONS.map((_, qid) => makeState(qid));
+    let states = QUESTIONS.map((_, qid) => makeState(qid));
     const curQid = () => order[index];
     let mode = "quiz"; // quiz | summary | reward
     const REWARD = { deck: "Starter", xp: 120, coins: 30 };
@@ -1666,6 +1670,11 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     prevBtn.addEventListener("click", skipPrev);
     nextBtn.addEventListener("click", skipNext);
     $("backBtn").addEventListener("click", () => openModal("exitModal"));
+    $("exitYes").addEventListener("click", () => {
+      location.href = deckId
+        ? "/pages/Deck overview.html?id=" + encodeURIComponent(deckId)
+        : "/pages/Lobby.html";   // opened without a deck id (testing)
+    });
 
     /* ---------- Claim reward ---------- */
     let claimed = false;
@@ -1747,10 +1756,62 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     function coinBurst(x,y){coins=[];sparks=[];t0=performance.now();tl=null;playing=true;burst(x,y);requestAnimationFrame(loop)}
     addEventListener('resize',resize);resize();
 
-    window.onload = () => {
+    // ---- load the deck from the address: Study-deck.html?id=123 ----
+    const deckId = new URLSearchParams(location.search).get("id");
+
+    // back to the deck that was played (Lobby if opened without a deck id)
+    const overviewUrl = () => deckId
+      ? "/pages/Deck overview.html?id=" + encodeURIComponent(deckId)
+      : "/pages/Lobby.html";
+    $("finishBtn").addEventListener("click", () => { location.href = overviewUrl(); });
+    $("failBtn").addEventListener("click", () => { location.href = overviewUrl(); });
+
+    // deck card (from the API) -> question (Study-deck format)
+    function cardToQuestion(c) {
+      const codeText = () => c.parts.map(p => p.blank !== undefined ? "{" + p.blank + "}" : p.text).join("");
+      // builder saves only the code inside main: rebuild the fixed lines around it
+      const codeLines = () => [
+        "class Main {",
+        "    public static void main(String[] args) {",
+        ...codeText().split("\n").map(l => l.trim() ? "        " + l : l),
+        "    }",
+        "}"
+      ];
+      switch (c.type) {
+        case "multiple-choice":
+          return { type: "mc", q: c.question, options: c.options, answer: c.correct };
+        case "true-false":
+          return { type: "tf", q: c.question, options: ["True", "False"], answer: c.answer ? 0 : 1 };
+        case "matching":
+          return { type: "match", q: c.question, pairs: c.pairs.map(p => [p.item, p.answer]) };
+        case "fill-blank-code":
+          return { type: "fill", q: c.question, code: codeLines(), blanks: c.answers.map(a => [a]) };
+        case "drag-drop-code":
+          return { type: "drag", q: c.question, code: codeLines(), blanks: c.answers.slice(),
+                   chips: c.answers.concat(c.decoys || []) };
+      }
+      return null;
+    }
+
+    async function loadDeck() {
+      if (!deckId) return;                       // no id: keep the 5 test questions
+      try {
+        const deck = await JM.deck(deckId);
+        const qs = (deck.cards || []).map(cardToQuestion).filter(Boolean);
+        if (!qs.length) throw new Error("empty deck");
+        QUESTIONS = qs;
+        order = shuffle(QUESTIONS.map((_, i) => i));
+        states = QUESTIONS.map((_, qid) => makeState(qid));
+        index = 0;
+      } catch (e) {
+        location.replace("/pages/Lobby.html");   // deck not found, or not yours
+      }
+    }
+    window.onload = async () => {
       $("bgT").checked = pref("backgroundMusicEnabled");
       $("sfxT").checked = pref("soundEffectsEnabled");
       playBg();
+      await loadDeck();
       render();
     };
   </script>

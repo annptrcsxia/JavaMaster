@@ -1409,12 +1409,18 @@ function renderPubTags() {
     $('pubItems').textContent = cards.length;
     const box = $('pubTypes');
     box.innerHTML = '';
-    TYPES.filter(t => cards.some(c => c.type === t.id)).forEach(t => {
-        const chip = document.createElement('span');
-        chip.className = 'pub-chip';
-        chip.textContent = t.chip;
-        box.appendChild(chip);
-    });
+    const labels = TYPES.filter(t => cards.some(c => c.type === t.id)).map(t => t.chip);
+    for (let i = 0; i < labels.length; i += 3) {      // 3 per row, same rule as Deck overview
+        const row = document.createElement('div');
+        row.className = 'pub-chip-row';
+        labels.slice(i, i + 3).forEach(text => {
+            const chip = document.createElement('span');
+            chip.className = 'pub-chip';
+            chip.textContent = text;
+            row.appendChild(chip);
+        });
+        box.appendChild(row);
+    }
 }
 
 function updateCount() {

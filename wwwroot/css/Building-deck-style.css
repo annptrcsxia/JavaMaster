@@ -79,17 +79,21 @@ input {
 .workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    min-height: calc(100vh - 78px);
+    height: calc(100vh - 78px);   /* both panels fill the screen under the top bar */
 }
 
 .left {
     display: flex;
     flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;   /* only scrolls if a long form (code editor) needs it */
     padding: 40px 50px 40px 55px;
     border-right: 1px solid #8d8884;
 }
 
 .right {
+    min-height: 0;
+    overflow-y: auto;   /* cards scroll here, left side stays put */
     padding: 28px 40px;
 }
 
@@ -1213,8 +1217,6 @@ body {
 
 .pub-back {
     position: absolute;
-    top: 28px;
-    left: 40px;
     display: flex;
     border: none;
     background: none;
@@ -1222,12 +1224,12 @@ body {
 }
 
 .pub-back img {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
 }
 
 .pub-card {
-    width: min(642px, 100%);
+    width: min(690px, 100%);
     overflow: hidden;
     border-radius: 28px;
     background: #3f2e28;
@@ -1353,7 +1355,7 @@ body {
     width: 100%;
     height: 44px;
     padding: 0 16px;
-    border: 2px solid #8f5f2a;
+    border: 2px solid #5a4339;
     border-radius: 14px;
     background: transparent;
     color: #f3e6d8;
@@ -1526,13 +1528,14 @@ body {
 .pub-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 14px 36px;
+    align-items: flex-start;
+    gap: 14px 20px;
     margin-top: 4px;
 }
 
 .pub-items {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
 }
 
@@ -1541,26 +1544,38 @@ body {
     flex: 1;
     align-items: flex-start;
     gap: 14px;
-    min-width: 260px;
+    min-width: 0;
 }
 
 .pub-sub {
     font-size: 20px;
     font-weight: 600;
+    line-height: 30px;   /* same height as one tag, so both labels line up with the first tag row */
 }
 
 .pub-chips {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-direction: column;
+    gap: 8px;
 }
 
+.pub-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* same look as the tags on Deck overview */
 .pub-pill,
 .pub-chip {
-    padding: 6px 14px;
-    border-radius: 18px;
-    background: #2b2b2b;
+    padding: 6px 16px;
+    border-radius: 20px;
+    background: #6b3414;
+    color: #EBCCA4;
     font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    white-space: nowrap;
 }
 
 /* footer and the Publish button */
@@ -1677,7 +1692,7 @@ body {
     align-items: center;
     gap: 24px;
     width: min(520px, 100%);
-    padding: 26px 56px 26px 30px;
+    padding: 26px 30px;
     border-radius: 22px;
     background: #43332c;
     box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
@@ -1704,13 +1719,20 @@ body {
 
 .done-x {
     position: absolute;
-    top: 14px;
-    right: 20px;
+    top: 18px;
+    right: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 24px;
+    height: 24px;
+    padding: 0;
     border: none;
     background: none;
     color: #f3e6d8;
     font-size: 28px;
     font-weight: 300;
+    line-height: 1;
     cursor: pointer;
 }
 
@@ -1721,7 +1743,15 @@ body {
 
 @media (max-width: 560px) {
     .pub-back {
-        left: 20px;
+        position: absolute;
+        top: 0;
+        left: 66px;         
+        display: flex;
+        align-items: center;
+        height: 78px;        
+        border: none;
+        background: none;
+        cursor: pointer;
     }
 
     .pub-row {
@@ -1824,4 +1854,45 @@ body #pubSelectBtn[aria-expanded="true"] {
     outline: none;
     border-color: #7a5530;
     box-shadow: none;
+}
+
+@media (max-width: 800px) {
+    .workspace {
+        height: auto;
+    }
+
+    .left,
+    .right {
+        overflow: visible;
+    }
+}
+
+@media (max-width: 800px) {
+    .pub-back {
+        left: 20px;
+    }
+}
+
+/* Publish screen back icon = same spot as the card screen */
+body .pub-back {
+    position: absolute;
+    top: 0;
+    left: 66px;
+    display: flex;
+    align-items: center;
+    height: 78px;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+body .pub-back img {
+    width: 28px;
+    height: 28px;
+}
+
+@media (max-width: 800px) {
+    body .pub-back {
+        left: 20px;
+    }
 }
