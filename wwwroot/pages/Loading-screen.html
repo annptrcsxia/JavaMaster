@@ -149,6 +149,9 @@
     .keys b, .keys b::after, .glow { animation: none; }
     .keys b:nth-child(odd) { transform: translateY(0); }
   }
+
+  body { transition: opacity .45s ease; }
+  body.fade-out { opacity: 0; }
 </style>
 </head>
 <body>
@@ -168,11 +171,21 @@
   </div>
 
   <script>
-    // Where the loading screen goes next (step 3: Building your deck)
-    const NEXT_PAGE = '/pages/Building-deck.html';
-    const WAIT_MS = 3000;   // 3 seconds
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
 
-    setTimeout(() => location.replace(NEXT_PAGE), WAIT_MS);
+  // Path 2: Loading.html?to=study&id=123  -> Study deck
+  // Path 1: Loading.html (nothing added)  -> Building deck, as before
+  let NEXT_PAGE = '/pages/Building-deck.html';
+  if (params.get('to') === 'study' && /^\d+$/.test(id || '')) {
+    NEXT_PAGE = '/pages/Study-deck.html?id=' + encodeURIComponent(id);
+  }
+
+  const WAIT_MS = 3000; //3 seconds
+  setTimeout(() => {
+    document.body.classList.add('fade-out');
+    setTimeout(() => location.replace(NEXT_PAGE), 450);
+  }, WAIT_MS);
 </script>
 
 </body>
