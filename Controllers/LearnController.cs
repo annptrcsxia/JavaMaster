@@ -115,7 +115,25 @@ public class LearnController : ControllerBase
         var q = await _db.Questions.FindAsync(questionId);
         if (q == null) return NotFound();
 
-        var correct = AnswerChecker.IsCorrect(q, req.Answer);
+        RunResult? run = null;
+        var runnerFailed = false;
+        bool correct;
+        if (q.Type == QuestionType.Project)
+        {
+            var src = req.Answer.TryGetProperty("code", out var pc) && pc.ValueKind == JsonValueKind.String
+                ? pc.GetString() : null;
+            if (!string.IsNullOrWhiteSpace(src) && src.Length <= 5000)
+            {
+                try { run = await _runner.CompileAndRunAsync(src); }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Java runner failed: " + ex.Message);
+                    runnerFailed = true;
+                }
+            }
+            correct = run?.Stage == RunStage.Ok && ProjectChecker.IsCorrect(src!, run.StdOut);
+        }
+        else correct = AnswerChecker.IsCorrect(q, req.Answer);
         _db.QuestionAttempts.Add(new QuestionAttempt
         {
             UserId = user.Id, QuestionId = q.Id, LearnNodeId = req.NodeId,
@@ -128,7 +146,7 @@ public class LearnController : ControllerBase
         var output  = key.TryGetProperty("output", out var o) ? o.GetString() : null;
 
         if (correct)
-            return Ok(new { correct = true, message = praise, error = (string?)null, output });
+            return Ok(new { correct = true, message = praise, error = (string?)null, output = run?.StdOut ?? output });
 
         // Wrong answer: compile the learner's code to find out why.
         var code = req.Answer.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String
@@ -138,16 +156,17 @@ public class LearnController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(code) && code.Length <= 5000)
         {
-            RunResult? run = null;
-            try
+            if (run == null && !runnerFailed)   // Project already ran above
             {
-                run = await _runner.CompileAndRunAsync(code);
+                try { run = await _runner.CompileAndRunAsync(code); }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Java runner failed: " + ex.Message);
+                    runnerFailed = true;
+                }
             }
-            catch (Exception ex)
+            if (runnerFailed)
             {
-                // javac or java could not start: no JDK on PATH and no Java:BinPath
-                // Real cause (missing JDK) is for you, not learners
-                Console.Error.WriteLine("Java runner failed: " + ex.Message);
                 error = "We couldn't run your code right now.";
                 help = "Your code is fine. Please try again in a moment.";
             }
