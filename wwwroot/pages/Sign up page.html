@@ -369,13 +369,13 @@
             errorBanner.classList.add('show');
         }
 
-        function saveNewSession(username, email, coins) {
-            localStorage.setItem('loggedInUsername', username);
-            localStorage.setItem('username', username);
-            if (email) localStorage.setItem('profileEmail', email);
+        function clearSession() {
+            localStorage.removeItem('loggedInUsername');
+            localStorage.removeItem('username');
+            localStorage.removeItem('profileEmail');
             localStorage.removeItem('profileName');
             localStorage.removeItem('userName');
-            localStorage.setItem('userCoins', String(typeof coins === 'number' ? coins : 25));
+            localStorage.removeItem('userCoins');
             localStorage.setItem('onboardingCompleted', 'false');
         }
 
@@ -408,10 +408,9 @@
             signupBtn.textContent = 'Creating Account...';
 
             try {
-                const payload = await JM.signup(username, password);
-                const u = payload && payload.user ? payload.user : {};
-                saveNewSession(u.username || username, u.email || `${username.toLowerCase()}@javamaster.local`, u.coins);
-                window.location.href = 'Onboard.html';
+                await JM.signup(username, password);
+                clearSession();
+                window.location.href = 'Log in page.html?registered=1';
                 return;
             } catch (err) {
                 if (err.status === 400 || err.status === 409) {
@@ -432,8 +431,8 @@
                 const fallbackEmail = `${username.toLowerCase()}@javamaster.local`;
                 registered.push({ username, email: fallbackEmail, password });
                 localStorage.setItem('registeredUsers', JSON.stringify(registered));
-                saveNewSession(username, fallbackEmail, 25);
-                window.location.href = 'Onboard.html';
+                clearSession();
+                window.location.href = 'Log in page.html?registered=1';
             }
         });
     </script>

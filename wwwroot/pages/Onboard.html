@@ -892,6 +892,11 @@
 
     <script src="/js/api.js"></script>
     <script>
+
+        if (!localStorage.getItem('loggedInUsername')) {
+            window.location.href = 'Log in page.html';
+        }
+
         const heading = document.getElementById('heading');
         const nameInput = document.getElementById('nameInput');
         const submitBtn = document.getElementById('submitBtn');
@@ -1239,6 +1244,9 @@
                     }
                 }
                 localStorage.setItem('onboardingCompleted', 'true');
+
+                const who = (localStorage.getItem('loggedInUsername') || '').toLowerCase();
+                if (who) localStorage.setItem('onboarded_' + who, 'true');
 
                 // Persist to backend API when available
                 try {

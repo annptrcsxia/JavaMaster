@@ -310,6 +310,11 @@
         const errorBanner = document.getElementById('errorBanner');
         const infoBanner = document.getElementById('infoBanner');
 
+        if (new URLSearchParams(window.location.search).get('registered') === '1') {
+            infoBanner.textContent = 'Account created! Please log in to continue.';
+            infoBanner.classList.add('show');
+        }
+
         const eyeOpenSvg = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
         const eyeClosedSvg = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
 
@@ -343,6 +348,8 @@
         }
 
         function syncSessionToLocalStorage(payload) {
+            localStorage.removeItem('profileName');
+            localStorage.removeItem('userName');
             const u = payload && payload.user ? payload.user : {};
             const resolvedUsername = u.username || usernameInput.value.trim();
             localStorage.setItem('loggedInUsername', resolvedUsername);
@@ -396,10 +403,13 @@
                     const activeUsername = matched ? matched.username : 'User01';
                     localStorage.setItem('loggedInUsername', activeUsername);
                     localStorage.setItem('username', activeUsername);
+                    localStorage.removeItem('profileName');
                     if (matched && matched.fullName) {
                         localStorage.setItem('profileName', matched.fullName);
                     }
-                    const onboarded = localStorage.getItem('onboardingCompleted') === 'true';
+                    const key = 'onboarded_' + activeUsername.toLowerCase();
+                    const onboarded = localStorage.getItem(key) === 'true';
+                    localStorage.setItem('onboardingCompleted', onboarded ? 'true' : 'false');
                     window.location.href = onboarded ? 'Home.html' : 'Onboard.html';
                     return;
                 }
