@@ -675,6 +675,9 @@ namespace JavaMaster.Api.Migrations
                     b.Property<bool>("NotifSoundOn")
                         .HasColumnType("bit");
 
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -693,6 +696,10 @@ namespace JavaMaster.Api.Migrations
                     b.Property<int>("TotalXp")
                         .HasColumnType("int");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<DateTime>("XpUpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -703,6 +710,10 @@ namespace JavaMaster.Api.Migrations
 
                     b.HasIndex("MicrosoftObjectId")
                         .IsUnique();
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasFilter("[Username] IS NOT NULL");
 
                     b.ToTable("Users");
                 });

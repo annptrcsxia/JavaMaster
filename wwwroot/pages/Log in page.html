@@ -403,6 +403,7 @@
 
                 if (matched || isDefaultUser) {
                     const activeUsername = matched ? matched.username : 'User01';
+                    JMSession.clear();
                     localStorage.setItem('loggedInUsername', activeUsername);
                     localStorage.setItem('username', activeUsername);
                     localStorage.removeItem('profileName');

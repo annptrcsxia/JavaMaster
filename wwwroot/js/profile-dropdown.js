@@ -49,7 +49,7 @@
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', function () {
-            localStorage.removeItem('loggedInUsername');
+            JMSession.clear();
             localStorage.removeItem('loggedInPassword');
             // If api.js stores a token/session, clear it here too
         });

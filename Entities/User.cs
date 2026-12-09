@@ -1,5 +1,9 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
+
 namespace JavaMaster.Api.Entities;
 
+[Index(nameof(Username), IsUnique = true)]
 public class User
 {
     public int Id { get; set; }
@@ -7,6 +11,11 @@ public class User
     public string Email { get; set; } = "";
     public string? StudentNumber { get; set; }
     public string FullName { get; set; } = "";
+
+    // Username + password login. The password is stored hashed, never as typed.
+    [MaxLength(30)]
+    public string? Username { get; set; }
+    public string? PasswordHash { get; set; }
     public UserRole Role { get; set; } = UserRole.Student;
 
     // The profile the learner edits on the profile page.
