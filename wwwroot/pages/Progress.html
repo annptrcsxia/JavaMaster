@@ -181,6 +181,7 @@
     <!-- ============================================================
          PROGRESS PAGE SCRIPTS (navbar scripts + streak / XP logic)
          ============================================================ -->
+    <script src="/js/session.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/notification-manager.js"></script>
     <script src="/js/coins-sync.js"></script>
@@ -470,13 +471,9 @@
 
         // Logout functionality - clear session data before redirect
         const logoutBtn = document.getElementById('logoutBtn');
-
         if (logoutBtn) {
-            logoutBtn.addEventListener('click', function() {
-                // Clear login session data
-                localStorage.removeItem('loggedInUsername');
-                localStorage.removeItem('loggedInPassword');
-                // The link will naturally redirect; no need to prevent default
+            logoutBtn.addEventListener('click', function () {
+                JMSession.clear();
             });
         }
     </script>

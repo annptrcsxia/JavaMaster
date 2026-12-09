@@ -197,6 +197,7 @@
         </div>
     </div>
 
+    <script src="/js/session.js"></script>
     <script src="/js/badge-manager.js"></script>
     <script src="/js/notification-manager.js"></script>
     <script src="/js/coins-sync.js"></script>
@@ -443,8 +444,7 @@
         const logoutBtn = document.getElementById('logoutBtn');
         if (logoutBtn) {
             logoutBtn.addEventListener('click', function () {
-                localStorage.removeItem('loggedInUsername');
-                localStorage.removeItem('loggedInPassword');
+                JMSession.clear();
             });
         }
 
