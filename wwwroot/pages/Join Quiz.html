@@ -230,8 +230,7 @@
       box-shadow: 0 calc(3 * var(--u)) 0 var(--orange-edge);
     }
 
-    .join:focus-visible,
-    .rejoin:focus-visible {
+    .join:focus-visible {
       outline: 3px solid #f1c27d;
       outline-offset: 3px;
     }
@@ -244,85 +243,6 @@
       font-size: calc(21 * var(--u));
       line-height: 1.35;
       color: #e9b48f;
-    }
-
-    /* ==========================================================
-       Recent joined decks
-       ========================================================== */
-    .recent {
-      position: absolute;
-      left: calc(1075 * var(--u));
-      top: calc(247 * var(--u));
-      width: calc(679 * var(--u));
-      padding: calc(36 * var(--u)) calc(34 * var(--u)) calc(14 * var(--u));
-      border-radius: calc(40 * var(--u));
-      background: rgba(20, 14, 12, .62);
-      border: 1px solid rgba(255, 255, 255, .09);
-      backdrop-filter: blur(6px);
-      box-shadow: 0 calc(20 * var(--u)) calc(60 * var(--u)) rgba(0, 0, 0, .4);
-    }
-
-    .recent h2 {
-      font-size: calc(28 * var(--u));
-      font-weight: 700;
-    }
-
-    .recent .hint {
-      margin-top: calc(8 * var(--u));
-      font-size: calc(20 * var(--u));
-      color: var(--muted);
-    }
-
-    .recent ul {
-      list-style: none;
-      margin-top: calc(26 * var(--u));
-      border-top: 1px solid rgba(255, 255, 255, .1);
-    }
-
-    .recent li {
-      display: flex;
-      align-items: center;
-      gap: calc(18 * var(--u));
-      padding: calc(20 * var(--u)) 0;
-      border-bottom: 1px solid rgba(255, 255, 255, .1);
-    }
-
-    .recent li:last-child {
-      border-bottom: 0;
-    }
-
-    .dot {
-      width: calc(15 * var(--u));
-      height: calc(15 * var(--u));
-      border-radius: 50%;
-      flex: none;
-    }
-
-    .deck-name {
-      font-size: calc(23 * var(--u));
-      font-weight: 600;
-    }
-
-    .deck-when {
-      margin-top: calc(4 * var(--u));
-      font-size: calc(20 * var(--u));
-      color: var(--muted);
-    }
-
-    .rejoin {
-      margin-left: auto;
-      width: calc(106 * var(--u));
-      height: calc(50 * var(--u));
-      border: calc(2 * var(--u)) solid #2f8f9c;
-      border-radius: calc(10 * var(--u));
-      background: transparent;
-      color: var(--teal);
-      font: 600 calc(20 * var(--u)) 'Inter', sans-serif;
-      cursor: pointer;
-    }
-
-    .rejoin:hover {
-      background: rgba(98, 193, 204, .12);
     }
 
     /* ==========================================================
@@ -352,8 +272,7 @@
       .sub,
       .code,
       .join,
-      .msg,
-      .recent {
+      .msg{
         position: static;
         width: auto;
       }
@@ -382,32 +301,6 @@
         font-size: calc(26 * var(--u));
       }
 
-      .recent {
-        padding: calc(40 * var(--u));
-      }
-
-      .recent h2 {
-        font-size: calc(38 * var(--u));
-      }
-
-      .recent .hint {
-        font-size: calc(26 * var(--u));
-      }
-
-      .deck-name {
-        font-size: calc(30 * var(--u));
-      }
-
-      .deck-when {
-        font-size: calc(25 * var(--u));
-      }
-
-      .rejoin {
-        width: calc(150 * var(--u));
-        height: calc(70 * var(--u));
-        font-size: calc(26 * var(--u));
-      }
-
       .user {
         font-size: calc(26 * var(--u));
       }
@@ -426,11 +319,43 @@
       .join {
         transition: none;
       }
+
+      .intro {
+        display: none;
+      }
+
+      .page {
+        animation: none;
+      }
+    }
+
+    /* Fade intro: a dark cover that fades out when the page loads */
+    .intro {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #120d0b;
+      pointer-events: none;
+      animation: intro-fade 0.9s ease 0.15s forwards;
+    }
+
+    @keyframes intro-fade {
+      from { opacity: 1; visibility: visible; }
+      to   { opacity: 0; visibility: hidden; }
+    }
+
+    .page {
+      animation: page-rise 1s ease 0.15s both;
+    }
+
+    @keyframes page-rise {
+      from { transform: translateY(calc(14 * var(--u))); }
+      to   { transform: translateY(0); }
     }
   </style>
 </head>
-
 <body>
+  <div class="intro" aria-hidden="true"></div>
   <div class="bg" aria-hidden="true"></div>
 
   <main class="page">
@@ -459,11 +384,6 @@
     <button type="button" class="join" id="joinBtn">Join deck</button>
     <p class="msg" id="joinMsg" role="status" aria-live="polite"></p>
 
-    <aside class="recent">
-      <h2>Recent joined decks</h2>
-      <p class="hint">Pick one to fill in its code again.</p>
-      <ul id="recentList"></ul>
-    </aside>
   </main>
 
   <script>
@@ -539,47 +459,6 @@
     }
 
     document.getElementById('joinBtn').addEventListener('click', join);
-
-    // ---------- Recent decks ----------
-    // PLACEHOLDER data from the prototype. TODO: load the player's recent decks from the server.
-    const recent = [
-      { name: 'Java Basics',              when: 'Joined today',      color: '#d85a2b', code: 'JB4K9Q' },
-      { name: 'OOP Fundamentals',         when: 'Joined yesterday',  color: '#2f9aa6', code: 'OOP7X2' },
-      { name: 'Collections and Generics', when: 'Joined 3 days ago', color: '#e0b43c', code: 'CG3M8T' }
-    ];
-
-    const list = document.getElementById('recentList');
-
-    recent.forEach(d => {
-      const li = document.createElement('li');
-
-      const dot = document.createElement('span');
-      dot.className = 'dot';
-      dot.style.background = d.color;
-
-      const info = document.createElement('div');
-
-      const n = document.createElement('div');
-      n.className = 'deck-name';
-      n.textContent = d.name;
-
-      const w = document.createElement('div');
-      w.className = 'deck-when';
-      w.textContent = d.when;
-
-      info.append(n, w);
-
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'rejoin';
-      b.textContent = 'Rejoin';
-      b.setAttribute('aria-label', 'Fill in the code for ' + d.name);
-      // "Pick one to fill in its code again"
-      b.addEventListener('click', () => setCode(d.code));
-
-      li.append(dot, info, b);
-      list.append(li);
-    });
 
     // ---------- Username and avatar (same keys as the other pages) ----------
     try {
