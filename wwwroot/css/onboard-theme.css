@@ -1,0 +1,221 @@
+body {
+    background: radial-gradient(ellipse at 92% 72%, #df5d18 0%, #9b3c10 34%, #4b1d08 66%, #140602 90%, #070201 100%) !important;
+    background-attachment: fixed !important;
+    transition: background 0.5s ease;
+}
+
+body.name-stage {
+    background: linear-gradient(180deg, #df5f1f 0%, #b54513 28%, #541f08 62%, #0c0401 92%, #050200 100%) !important;
+}
+
+/* Page 3: Name prompt */
+.input-wrapper input {
+    background: #cbb5a7 !important;
+    color: #1f1712 !important;
+    border: 3.5px solid #c65015 !important;
+    border-radius: 12px !important;
+    font-weight: 500;
+}
+
+.input-wrapper input::placeholder {
+    color: #2b211b !important;
+    opacity: 0.9 !important;
+}
+
+#submitBtn {
+    background: rgba(168, 68, 18, 0.55) !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+    border-radius: 12px !important;
+}
+
+#submitBtn.active {
+    background: #b84a16 !important;
+    color: #ffffff !important;
+}
+
+#submitBtn.active:hover {
+    background: #d2591d !important;
+}
+
+/* Page 4: Hello [YOUR NAME], Welcome to Java Master ! */
+.greeting {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+.player-name {
+    color: #e85f1b !important;
+    font-weight: 700 !important;
+}
+
+.player-name::after {
+    content: ',';
+}
+
+.welcome-title {
+    color: #ffffff !important;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.lets-go-btn {
+    background: #b84a16 !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.lets-go-btn:hover {
+    background: #d2591d !important;
+}
+
+/* Page 5: What brings you to Java Master? */
+.purpose-card {
+    background: rgba(255, 255, 255, 0.22) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 2.5px solid transparent !important;
+    border-radius: 22px !important;
+}
+
+.purpose-card:hover {
+    background: rgba(255, 255, 255, 0.29) !important;
+}
+
+.purpose-card.selected {
+    background: rgba(255, 255, 255, 0.32) !important;
+    border-color: #f37024 !important;
+    box-shadow: 0 12px 32px rgba(243, 112, 36, 0.28);
+}
+
+.purpose-card img {
+    filter: brightness(0) saturate(100%) invert(58%) sepia(83%) saturate(1692%) hue-rotate(352deg) brightness(99%) contrast(95%);
+}
+
+.purpose-card-label {
+    color: #f5821f !important;
+    font-weight: 700 !important;
+}
+
+.proceed-btn {
+    background: rgba(168, 68, 18, 0.48) !important;
+    color: rgba(255, 255, 255, 0.6) !important;
+    border-radius: 10px !important;
+}
+
+.proceed-btn.active {
+    background: #b84a16 !important;
+    color: #ffffff !important;
+}
+
+.proceed-btn.active:hover {
+    background: #d2591d !important;
+}
+
+/* Page 6 & Page 7: Course and School forms */
+.dropdown {
+    background-color: rgba(190, 92, 36, 0.45) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+    border-radius: 4px !important;
+    color: #ffffff !important;
+}
+
+.dropdown option {
+    background: #3d1807 !important;
+    color: #ffffff !important;
+}
+
+.search-input {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.85) !important;
+    border-radius: 0 !important;
+    padding-left: 0 !important;
+    color: #ffffff !important;
+}
+
+.search-input::placeholder {
+    color: rgba(255, 255, 255, 0.55) !important;
+}
+
+.search-input:focus {
+    border-bottom-color: #f37024 !important;
+}
+
+.dropdown-list {
+    background: #2f1407 !important;
+    border: 1px solid rgba(243, 112, 36, 0.45) !important;
+}
+
+.dropdown-item:hover,
+.dropdown-item.selected {
+    background: rgba(243, 112, 36, 0.28) !important;
+}
+
+.dropdown-list::-webkit-scrollbar-track {
+    background: rgba(47, 20, 7, 0.6) !important;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb {
+    background: #df5f1f !important;
+}
+
+.skip-btn {
+    background: rgba(128, 50, 14, 0.42) !important;
+    border: 2px solid #d95d1c !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+}
+
+.skip-btn:hover {
+    background: rgba(175, 70, 20, 0.65) !important;
+}
+
+.final-proceed-btn {
+    background: #b84a16 !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+}
+
+.final-proceed-btn:hover {
+    background: #d2591d !important;
+}
+
+.final-proceed-btn:disabled {
+    background: rgba(168, 68, 18, 0.48) !important;
+    color: rgba(255, 255, 255, 0.55) !important;
+}
+
+/* Page 8: Reasons */
+.reason-card {
+    background: rgba(255, 255, 255, 0.22) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 2.5px solid transparent !important;
+    border-radius: 18px !important;
+}
+
+.reason-card:hover {
+    background: rgba(255, 255, 255, 0.29) !important;
+}
+
+.reason-card.selected {
+    background: rgba(255, 255, 255, 0.32) !important;
+    border-color: #f37024 !important;
+    box-shadow: 0 12px 32px rgba(243, 112, 36, 0.25);
+}
+
+.reason-proceed-btn {
+    background: rgba(168, 68, 18, 0.48) !important;
+    color: rgba(255, 255, 255, 0.6) !important;
+    border-radius: 10px !important;
+}
+
+.reason-proceed-btn.active {
+    background: #b84a16 !important;
+    color: #ffffff !important;
+}
+
+.reason-proceed-btn.active:hover {
+    background: #d2591d !important;
+}

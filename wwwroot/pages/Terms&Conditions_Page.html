@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" href="/logo/java-master-logo" type="image/png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Terms and Conditions - Java Master</title>
+    <link rel="icon" href="/logo/java-master-logo.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -13,170 +14,370 @@
         }
 
         body {
-            background-color: #1c1c1e;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            color: #b0b0b0;
-            line-height: 1.6;
-            padding: 40px 20px;
+            background: linear-gradient(180deg, #1E1C1B 0%, #241F1D 50%, #161413 100%);
+            font-family: 'Bricolage Grotesque', sans-serif;
+            color: #D6CCC4;
+            min-height: 100vh;
+            line-height: 1.7;
         }
 
-        .container {
-            max-width: 900px;
+        /* Top Navigation Bar */
+        .top-nav {
+            background: rgba(30, 28, 27, 0.95);
+            border-bottom: 1px solid rgba(194, 98, 45, 0.3);
+            padding: 14px 30px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(12px);
+        }
+
+        .nav-inner {
+            max-width: 1100px;
             margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
-        .breadcrumb {
-            color: #b0b0b0;
-            font-size: 14px;
-            margin-bottom: 30px;
-        }
-
-        .breadcrumb a {
-            color: #e0d7ff;
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
             text-decoration: none;
         }
 
-        .breadcrumb a:hover {
-            text-decoration: underline;
+        .nav-brand img {
+            height: 44px;
+            width: auto;
         }
 
-        h1 {
-            color: #ffffff;
-            font-size: 48px;
-            font-weight: 700;
-            margin-bottom: 20px;
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nav-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn-secondary {
+            color: #F5EFEA;
+            background: rgba(143, 67, 27, 0.2);
+            border: 1px solid rgba(194, 98, 45, 0.45);
+        }
+
+        .nav-btn-secondary:hover {
+            background: rgba(194, 98, 45, 0.28);
+            color: #FFFFFF;
+        }
+
+        .nav-btn-primary {
+            background: linear-gradient(135deg, #8F431B 0%, #C2622D 100%);
+            color: #FFFFFF;
+        }
+
+        .nav-btn-primary:hover {
+            filter: brightness(1.12);
+        }
+
+        /* Container */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+
+        /* Breadcrumb & Navigation Tabs */
+        .policy-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab-link {
+            padding: 10px 20px;
+            border-radius: 24px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            background: rgba(143, 67, 27, 0.14);
+            border: 1px solid rgba(143, 67, 27, 0.45);
+            color: #D6CCC4;
+            transition: all 0.2s;
+        }
+
+        .tab-link:hover {
+            background: rgba(194, 98, 45, 0.22);
+            border-color: #C2622D;
+            color: #FFFFFF;
+        }
+
+        .tab-link.active {
+            background: #8F431B;
+            color: #FFFFFF;
+            border-color: #C2622D;
+            box-shadow: 0 4px 15px rgba(143, 67, 27, 0.45);
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-header h1 {
+            color: #FFFFFF;
+            font-size: 2.8rem;
+            font-weight: 800;
             letter-spacing: -0.5px;
+            margin-bottom: 10px;
+        }
+
+        .effective-date {
+            color: #C2622D;
+            font-size: 1rem;
+            font-weight: 600;
         }
 
         .divider {
             height: 2px;
-            background: linear-gradient(90deg, #F78E02, rgba(247, 142, 2, 0.3));
-            margin: 30px 0;
-            border-radius: 2px;
+            background: linear-gradient(90deg, #C2622D 0%, rgba(143, 67, 27, 0.15) 100%);
+            margin: 20px 0 35px;
         }
 
-        .effective-date {
-            color: #e0d7ff;
-            font-size: 16px;
-            font-style: italic;
-            margin-bottom: 30px;
-        }
-
-        .content-box {
-            background-color: #302d2f;
-            border-radius: 12px;
-            padding: 40px;
-            margin-bottom: 30px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-        }
-
-        h2 {
-            color: #e0d7ff;
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 20px;
-            margin-top: 30px;
-        }
-
-        h2:first-child {
-            margin-top: 0;
-        }
-
-        p {
-            color: #b0b0b0;
-            margin-bottom: 16px;
-            font-size: 16px;
+        /* Content Card */
+        .content-card {
+            background: rgba(39, 36, 34, 0.92);
+            border: 1px solid rgba(143, 67, 27, 0.45);
+            border-radius: 20px;
+            padding: 45px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(12px);
         }
 
         .intro-text {
-            font-size: 17px;
-            line-height: 1.7;
-        }
-
-        a {
-            color: #F78E02;
-            text-decoration: none;
-            transition: color 0.3s ease;
-        }
-
-        a:hover {
-            color: #ffffff;
-            text-decoration: underline;
-        }
-
-        ul {
-            margin-left: 20px;
-            margin-bottom: 16px;
-        }
-
-        li {
-            color: #b0b0b0;
-            margin-bottom: 8px;
+            font-size: 1.15rem;
+            color: #F5EFEA;
+            line-height: 1.8;
+            margin-bottom: 24px;
         }
 
         .highlight {
-            color: #e0d7ff;
-            font-weight: 500;
+            color: #C2622D;
+            font-weight: 700;
         }
 
-        .highlight-box {
-            background-color: rgba(247, 142, 2, 0.1);
-            border-left: 3px solid #F78E02;
-            padding: 15px 20px;
-            margin: 20px 0;
-            border-radius: 4px;
+        .summary-box {
+            background: rgba(143, 67, 27, 0.22);
+            border-left: 4px solid #C2622D;
+            border-radius: 8px;
+            padding: 18px 22px;
+            margin: 24px 0 34px;
+            color: #F5EFEA;
+        }
+
+        h2 {
+            color: #FFFFFF;
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-top: 36px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(194, 98, 45, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h2:first-of-type {
+            margin-top: 10px;
+        }
+
+        h3 {
+            color: #E08B5A;
+            font-size: 1.2rem;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #D6CCC4;
+            margin-bottom: 18px;
+            font-size: 1.02rem;
+        }
+
+        ul {
+            margin-left: 24px;
+            margin-bottom: 20px;
+        }
+
+        li {
+            color: #D6CCC4;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        li strong {
+            color: #FFFFFF;
+        }
+
+        a.text-link {
+            color: #C2622D;
+            text-decoration: underline;
+            transition: color 0.2s;
+        }
+
+        a.text-link:hover {
+            color: #FFFFFF;
+        }
+
+        /* Support Box */
+        .support-card {
+            margin-top: 40px;
+            background: linear-gradient(135deg, rgba(143, 67, 27, 0.34) 0%, rgba(30, 28, 27, 0.88) 100%);
+            border: 1px solid rgba(194, 98, 45, 0.45);
+            border-radius: 16px;
+            padding: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .support-info h3 {
+            color: #FFFFFF;
+            font-size: 1.25rem;
+            margin-top: 0;
+            margin-bottom: 6px;
+        }
+
+        .support-info p {
+            margin-bottom: 0;
+            color: #D6CCC4;
+            font-size: 0.95rem;
+        }
+
+        .support-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .support-btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            text-decoration: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .support-btn-primary {
+            background: #8F431B;
+            border: 1px solid #C2622D;
+            color: #FFFFFF;
+        }
+
+        .support-btn-primary:hover {
+            background: #C2622D;
+        }
+
+        .support-btn-outline {
+            border: 1px solid #C2622D;
+            color: #F5EFEA;
+        }
+
+        .support-btn-outline:hover {
+            background: rgba(194, 98, 45, 0.2);
+            color: #FFFFFF;
+        }
+
+        /* Footer */
+        .footer-note {
+            text-align: center;
+            margin-top: 50px;
+            color: #A89C93;
+            font-size: 0.9rem;
         }
 
         @media (max-width: 768px) {
-            h1 {
-                font-size: 36px;
+            .content-card {
+                padding: 26px;
             }
-
-            .content-box {
-                padding: 25px;
-            }
-
-            h2 {
-                font-size: 24px;
+            .page-header h1 {
+                font-size: 2.1rem;
             }
         }
     </style>
 </head>
 <body>
+    <!-- Top Bar -->
+    <header class="top-nav">
+        <div class="nav-inner">
+            <a href="Home.html" class="nav-brand">
+                <img src="/logo/horizontal-logo-javamaster.png" alt="Java Master Logo">
+            </a>
+            <div class="nav-links">
+                <a href="Settings.html" class="nav-btn nav-btn-secondary">
+                    <span>←</span> Back to Settings
+                </a>
+                <a href="Home.html" class="nav-btn nav-btn-primary">
+                    Dashboard
+                </a>
+            </div>
+        </div>
+    </header>
+
     <div class="container">
-        <div class="breadcrumb">
-            <a href="#">Home</a> > Terms and Conditions
+        <!-- Quick Switch Tabs -->
+        <nav class="policy-tabs" aria-label="Legal navigation">
+            <a href="Terms&Conditions_Page.html" class="tab-link active">Terms & Conditions</a>
+            <a href="PrivacyPolicy.html" class="tab-link">Privacy Policy</a>
+            <a href="FAQ.html" class="tab-link">Help & FAQ</a>
+        </nav>
+
+        <div class="page-header">
+            <h1>Terms and Conditions</h1>
+            <p class="effective-date">Effective date: October 25, 2025</p>
+            <div class="divider"></div>
         </div>
 
-        <h1>Terms and Conditions</h1>
-        
-        <div class="divider"></div>
-
-        <p class="effective-date">Effective date: October 25, 2025</p>
-
-        <div class="content-box">
+        <main class="content-card">
             <p class="intro-text">
-                Welcome to <span class="highlight">Java Master</span>! These Terms and Conditions govern your use of our fun studying and gaming platform for aspiring Java coders. By accessing or using Java Master, you agree to be bound by these Terms.
+                Welcome to <span class="highlight">Java Master</span>! These Terms and Conditions govern your use of our gamified studying and coding platform for aspiring Java developers. By accessing or using Java Master, you agree to be bound by these Terms.
             </p>
 
-            <div class="highlight-box">
-                <p style="margin: 0;"><strong>In Short:</strong> Java Master is a fun studying and gaming platform for aspiring coders learning the Java language. We keep things simple and focused on your learning journey.</p>
+            <div class="summary-box">
+                <p style="margin: 0;"><strong>In Short:</strong> Java Master is a fun studying and gaming platform for aspiring coders learning Java. We keep things transparent, student-centric, and focused on helping you build real programming mastery.</p>
             </div>
 
             <h2>1. Acceptance of Terms</h2>
             <p>
-                By accessing and using Java Master ("the Platform"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by these terms, please do not use this service.
+                By accessing and using Java Master ("the Platform"), you accept and agree to be bound by the terms and provisions of this agreement. If you do not agree to abide by these terms, please do not use this service.
             </p>
 
             <h2>2. User Accounts</h2>
             <p>
-                To access certain features of the Platform, you may be required to create an account. You agree to:
+                To access certain features of the Platform (such as saving progress, competing in live lobbies, and earning coffee badges), you may be required to create an account. You agree to:
             </p>
             <ul>
-                <li>Provide accurate, current, and complete information during the registration process</li>
-                <li>Maintain and promptly update your account information</li>
-                <li>Maintain the security of your password and accept all risks of unauthorized access</li>
-                <li>Notify us immediately if you discover or otherwise suspect any security breaches</li>
+                <li>Provide accurate, current, and complete information during registration</li>
+                <li>Maintain and promptly update your account profile and display name</li>
+                <li>Maintain the security of your password and credentials</li>
+                <li>Promptly notify us if you discover or suspect any unauthorized access or security breaches</li>
             </ul>
 
             <h2>3. Content and Conduct</h2>
@@ -184,59 +385,92 @@
                 As a user of Java Master, you agree not to:
             </p>
             <ul>
-                <li>Post, upload, or distribute any defamatory, obscene, or unlawful content</li>
-                <li>Impersonate any person or entity or falsely state your affiliation with a person or entity</li>
-                <li>Interfere with or disrupt the Platform or servers connected to the Platform</li>
-                <li>Attempt to gain unauthorized access to other computer systems or networks</li>
-                <li>Use the Platform for any illegal purpose or in violation of any laws</li>
+                <li>Post, upload, or distribute defamatory, harassing, obscene, or unlawful code or comments</li>
+                <li>Impersonate any person, professor, or entity or falsely state your affiliation with an institution</li>
+                <li>Interfere with, disrupt, or exploit the Platform or live quiz servers</li>
+                <li>Attempt to gain unauthorized access to other user accounts, decks, or backend systems</li>
+                <li>Use automated bots or scripts to manipulate quiz scores, streaks, or leaderboard rankings</li>
             </ul>
 
             <h2>4. Intellectual Property</h2>
             <p>
-                The Platform and its original content, features, and functionality are owned by Java Master and are protected by international copyright, trademark, and other intellectual property laws.
+                The Platform and its original content, features, interactive coding lessons, audio effects, and visual graphics are owned by Java Master and are protected by applicable intellectual property rights.
             </p>
             
-            <h3>User Content</h3>
+            <h3>User-Created Content & Decks</h3>
             <p>
-                You retain ownership of any code, projects, or other content you create and submit to the Platform. By submitting content, you grant Java Master a worldwide, non-exclusive, royalty-free license to use, reproduce, and display such content for the purpose of operating and improving the Platform.
+                You retain ownership of any custom flashcards, study decks, or code snippets you submit to the Platform. By submitting content, you grant Java Master a worldwide, non-exclusive license to store and render such content to facilitate your personal and collaborative study sessions.
             </p>
 
             <h2>5. Gaming and Learning Features</h2>
             <p>
-                Java Master provides both educational content and gaming elements to enhance the learning experience:
+                Java Master combines structured educational curricula with competitive gaming elements to enrich the learning journey:
             </p>
             <ul>
-                <li>Educational content is provided for informational purposes only</li>
-                <li>Gaming elements are designed to reinforce learning concepts</li>
-                <li>Scores, achievements, and rankings are for motivational purposes</li>
-                <li>We reserve the right to modify, suspend, or discontinue any gaming feature at any time</li>
+                <li>Interactive lessons and quizzes are provided for educational and skill-building purposes</li>
+                <li>Live multiplayer lobbies, flashcard decks, and streak counts reinforce core programming concepts</li>
+                <li>XP, coins, badges, and leaderboard rankings are designed for motivation and engagement</li>
+                <li>We reserve the right to fine-tune game mechanics, deck structures, and rewards to preserve balanced competition</li>
             </ul>
 
             <h2>6. Termination</h2>
             <p>
-                We may terminate or suspend your account and bar access to the Platform immediately, without prior notice or liability, under our sole discretion, for any reason whatsoever, including but not limited to a breach of the Terms.
+                We may suspend or terminate your account and restrict access to the Platform at our discretion if you violate these Terms or engage in behavior that harms other learners.
             </p>
 
             <h2>7. Limitation of Liability</h2>
             <p>
-                In no event shall Java Master, nor its directors, employees, partners, agents, suppliers, or affiliates, be liable for any indirect, incidental, special, consequential or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from your access to or use of or inability to access or use the Platform.
+                Java Master and its student creators are not liable for any indirect, incidental, or consequential damages resulting from your access to, use of, or inability to access the Platform.
             </p>
 
             <h2>8. Changes to Terms</h2>
             <p>
-                We reserve the right, at our sole discretion, to modify or replace these Terms at any time. By continuing to access or use our Platform after those revisions become effective, you agree to be bound by the revised terms.
+                We reserve the right to update or modify these Terms as Java Master evolves. Significant updates will be highlighted on this page with an updated effective date.
             </p>
 
             <h2>9. Contact Information</h2>
             <p>
-                If you have any questions about these Terms, please contact us at:
+                If you have questions regarding these Terms, need classroom integration guidance, or want to report an issue, we welcome your feedback.
             </p>
-            <p>Email: legal@javamaster.com</p>
 
-            <div class="highlight-box">
-                <p style="margin: 0;"><strong>Summary:</strong> Java Master is designed to make learning Java fun and engaging. By using our platform, you agree to these simple terms that help us maintain a positive learning environment for everyone.</p>
+            <!-- Bottom Support Card -->
+            <div class="support-card">
+                <div class="support-info">
+                    <h3>Have questions about our Terms?</h3>
+                    <p>Our team is here to help clarify policies and assist with any inquiries.</p>
+                </div>
+                <div class="support-actions">
+                    <a href="mailto:javamaster37@gmail.com" class="support-btn support-btn-primary">
+                        ✉️ Email Support
+                    </a>
+                    <a href="FAQ.html#contactSection" class="support-btn support-btn-outline">
+                        Send Message via FAQ
+                    </a>
+                </div>
             </div>
-        </div>
+        </main>
+
+        <p class="footer-note">© 2025 Java Master. Built by students, for students. Stack progress. Deploy Success.</p>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const isLoggedIn = Boolean(localStorage.getItem('loggedInUsername'));
+            if (!isLoggedIn) {
+                const brand = document.querySelector('.nav-brand');
+                const secondary = document.querySelector('.nav-btn-secondary');
+                const primary = document.querySelector('.nav-btn-primary');
+                if (brand) brand.href = '../index.html';
+                if (secondary) {
+                    secondary.href = '../index.html';
+                    secondary.innerHTML = '<span>←</span> Back to Home';
+                }
+                if (primary) {
+                    primary.href = 'Sign up page.html';
+                    primary.textContent = 'Sign Up';
+                }
+            }
+        });
+    </script>
 </body>
 </html>

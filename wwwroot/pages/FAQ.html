@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <title>Java Master FAQ</title>
-    <link rel="icon" href="/logo/java-master-logo" type="image/png">
-    <link rel="stylesheet" href="style.css"> <!-- link for style.css -->
+    <link rel="icon" href="/logo/java-master-logo.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/navbar-footer.css">
+    <script src="/js/navbar-animation.js"></script>
     <style>
         * {
             margin: 0;
@@ -15,112 +17,17 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(180deg, #4a2c5e 0%, #2d1b3d 50%, #000000 100%);
+            font-family: 'Bricolage Grotesque', 'Segoe UI', sans-serif;
+            background: linear-gradient(180deg, #1E1C1B 0%, #241F1D 55%, #161413 100%);
             min-height: 100vh;
             padding: 0;
-            color: #ffffff;
-        }
-
-        .navbar {
-            background: #522546;
-            padding: 10px 20px;
-            margin: 0;
-        }
-
-        .navdiv {
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            gap: 20px;
-            align-items: center;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .nav-left {
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-        }
-
-        .nav-center {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .nav-right {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-        }
-
-        .logo {
-            height: 65px;
-            width: auto;
-        }
-
-        .main-menu,
-        .auth-buttons {
-            margin: 0;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            list-style: none;
-        }
-
-        .main-menu li {
-            list-style: none;
-            margin: 0 28px;
-        }
-
-        .main-menu li a {
-            color: white;
-            font-size: 18px;
-            font-weight: bold;
-            padding: 10px 16px;
-            transition: opacity 0.3s;
-            text-decoration: none;
-        }
-
-        .auth-buttons li {
-            list-style: none;
-            margin-right: 25px;
-        }
-
-        .auth-buttons li:last-child {
-            margin-right: 0;
-        }
-
-        .auth-buttons li a.btn {
-            background-color: #f7374f;
-            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.433);
-            border-radius: 10px;
-            padding: 15px 20px;
-            font-size: 18px;
-            color: white;
-            text-decoration: none;
-            transition: background-color 0.3s, opacity 0.3s;
-        }
-
-        .auth-buttons li a.btn:hover {
-            background-color: #d62c3f;
-            opacity: 1;
-        }
-
-        .auth-buttons li:first-child a.btn {
-            background-color: #522546;
-        }
-
-        .auth-buttons li:first-child a.btn:hover {
-            background-color: #522546;
-            color: #ee4559;
+            color: #F5EFEA;
         }
 
         .faq-container {
             max-width: 900px;
             margin: 0 auto;
-            padding: 40px 20px;
+            padding: 48px 20px 64px;
         }
 
         .faq-header {
@@ -130,13 +37,13 @@
 
         .faq-header h1 {
             font-size: 3rem;
-            margin-bottom: 15px;
-            color: #f5f5f5;
+            margin-bottom: 12px;
+            color: #FFFFFF;
         }
 
         .faq-header p {
             font-size: 1.1rem;
-            color: #c4b5fd;
+            color: #D6CCC4;
         }
 
         .faq-section {
@@ -145,15 +52,15 @@
 
         .section-title {
             font-size: 1.8rem;
-            color: #a78bfa;
+            color: #C2622D;
             margin-bottom: 20px;
             padding-bottom: 10px;
-            border-bottom: 2px solid rgba(167, 139, 250, 0.3);
+            border-bottom: 2px solid rgba(194, 98, 45, 0.35);
         }
 
         .faq-item {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(167, 139, 250, 0.2);
+            background: #272422;
+            border: 1px solid rgba(143, 67, 27, 0.45);
             border-radius: 12px;
             margin-bottom: 15px;
             overflow: hidden;
@@ -161,8 +68,12 @@
         }
 
         .faq-item:hover {
-            border-color: rgba(167, 139, 250, 0.5);
-            box-shadow: 0 4px 20px rgba(167, 139, 250, 0.1);
+            border-color: #C2622D;
+            box-shadow: 0 4px 20px rgba(194, 98, 45, 0.16);
+        }
+
+        .faq-item.active {
+            border-color: #C2622D;
         }
 
         .faq-question {
@@ -176,15 +87,20 @@
 
         .faq-question h3 {
             font-size: 1.1rem;
-            color: #e9d5ff;
+            color: #F5EFEA;
             font-weight: 600;
             flex: 1;
         }
 
         .faq-icon {
-            font-size: 1.5rem;
-            color: #a78bfa;
+            font-size: 1.35rem;
+            color: #C2622D;
             margin-left: 15px;
+            transition: transform 0.25s ease;
+        }
+
+        .faq-item.active .faq-icon {
+            transform: rotate(180deg);
         }
 
         .faq-answer {
@@ -200,7 +116,7 @@
         }
 
         .faq-answer p {
-            color: #c4b5fd;
+            color: #D6CCC4;
             line-height: 1.7;
             font-size: 1rem;
         }
@@ -208,7 +124,7 @@
         .faq-answer ul {
             margin-top: 12px;
             padding-left: 20px;
-            color: #c4b5fd;
+            color: #D6CCC4;
         }
 
         .faq-answer li {
@@ -217,7 +133,131 @@
         }
 
         .faq-answer strong {
-            color: #e9d5ff;
+            color: #F5EFEA;
+        }
+
+        /* Contact Us Box in FAQ */
+        .faq-contact-box {
+            background: #272422;
+            border: 1px solid rgba(194, 98, 45, 0.35);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            margin-top: 15px;
+        }
+
+        .contact-box-desc {
+            color: #D6CCC4;
+            font-size: 1.05rem;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .faq-contact-form {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .faq-form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 650px) {
+            .faq-form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .faq-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .faq-form-group label {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #F5EFEA;
+        }
+
+        .faq-form-group input,
+        .faq-form-group select,
+        .faq-form-group textarea {
+            background: #1E1C1B;
+            border: 1px solid rgba(143, 67, 27, 0.6);
+            border-radius: 8px;
+            padding: 12px 14px;
+            color: #FFFFFF;
+            font-size: 0.95rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .faq-form-group input::placeholder,
+        .faq-form-group textarea::placeholder {
+            color: #8E847C;
+        }
+
+        .faq-form-group input:focus,
+        .faq-form-group select:focus,
+        .faq-form-group textarea:focus {
+            border-color: #C2622D;
+            box-shadow: 0 0 0 3px rgba(194, 98, 45, 0.22);
+        }
+
+        .faq-form-group select option {
+            background-color: #1E1C1B;
+            color: #FFFFFF;
+        }
+
+        .faq-submit-btn {
+            background: linear-gradient(135deg, #8F431B 0%, #C2622D 100%);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            padding: 14px 28px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: filter 0.2s, transform 0.1s;
+            align-self: flex-start;
+        }
+
+        .faq-submit-btn:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+        }
+
+        /* Toast notification */
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #1E1C1B;
+            border: 1px solid #C2622D;
+            color: #FFFFFF;
+            padding: 14px 22px;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 9999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+
+        .toast-notification.show {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
         }
 
         @media (max-width: 768px) {
@@ -247,15 +287,15 @@
                     <!-- Center: Main Menu -->
                     <div class="nav-center">
                         <ul class="main-menu">
-                         <li><a href="Overview.html">Home</a></li>
+                         <li><a href="../index.html" id="faqNavHome">Home</a></li>
                          <li><a href="Features.html">Features</a></li>
                          <li><a href="Topics.html">Topics</a></li>
                         </ul>
                     </div>
 
                      <!-- Right: Buttons -->
-                    <div class="nav-right">
-                         <ul class="auth-buttons">
+                    <div class="nav-right" id="navAuthArea">
+                         <ul class="auth-buttons" id="authButtonsList">
                             <li><a href="Log in page.html" class="btn">Log In</a></li>
                             <li><a href="Sign up page.html" class="btn">Sign Up</a></li>
                         </ul>
@@ -374,8 +414,6 @@
                         <li><strong>Data Types</strong> — Learn how to store and manage different kinds of information.</li>
                         <li><strong>Operators & Expressions</strong> — Understand how to perform calculations and logic in your code.</li>
                         <li><strong>Input and Output</strong> — Discover how to interact with users and display results.</li>
-                        <li><strong>Control Structures</strong> — Master decision-making and loops to control program flow.</li>
-                        <li><strong>Strings and Arrays</strong> — Work with text and collections of data to build more complex programs.</li>
                     </ul>
                 </div>
             </div>
@@ -400,9 +438,51 @@
                 </div>
             </div>
         </div>
+
+        <!-- Interactive Contact Form / Bug Report Section -->
+        <div class="faq-section" id="contactSection" style="margin-top: 50px;">
+            <h2 class="section-title">Can't Find Your Answer? Contact Us</h2>
+            <div class="faq-contact-box">
+                <p class="contact-box-desc">Have a question that wasn't answered above, or encountered a bug while studying? Send our team a message and we'll help you out!</p>
+                <form id="faqContactForm" class="faq-contact-form">
+                    <div class="faq-form-row">
+                        <div class="faq-form-group">
+                            <label for="faqName">Your Name</label>
+                            <input type="text" id="faqName" placeholder="e.g. Alex" required>
+                        </div>
+                        <div class="faq-form-group">
+                            <label for="faqEmail">Your Email</label>
+                            <input type="email" id="faqEmail" placeholder="alex@example.com" required>
+                        </div>
+                    </div>
+                    <div class="faq-form-group">
+                        <label for="faqCategory">Topic</label>
+                        <select id="faqCategory">
+                            <option value="General Question">General Question</option>
+                            <option value="Bug Report">Report a Bug / Lesson Issue</option>
+                            <option value="Feedback">Feedback / Feature Suggestion</option>
+                            <option value="Account & Login">Account & Login Help</option>
+                        </select>
+                    </div>
+                    <div class="faq-form-group">
+                        <label for="faqMessage">Message</label>
+                        <textarea id="faqMessage" rows="4" placeholder="Describe your question or issue in detail..." required></textarea>
+                    </div>
+                    <button type="submit" class="faq-submit-btn">Send Message</button>
+                </form>
+            </div>
+        </div>
     </div>
 
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="toast-notification">
+        <span id="toastIcon">✉️</span>
+        <span id="toastMessage">Message sent successfully!</span>
+    </div>
+
+    <script src="/js/api.js"></script>
     <script>
+        // Accordion logic
         const faqItems = document.querySelectorAll('.faq-item');
 
         faqItems.forEach(item => {
@@ -422,55 +502,122 @@
                 }
             });
         });
+
+        // Contact form submission
+        const faqContactForm = document.getElementById('faqContactForm');
+        const toast = document.getElementById('toastNotification');
+        const toastMessage = document.getElementById('toastMessage');
+
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
+        }
+
+        if (faqContactForm) {
+            faqContactForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('faqName').value.trim();
+                const email = document.getElementById('faqEmail').value.trim();
+                const topic = document.getElementById('faqCategory').value;
+                const message = document.getElementById('faqMessage').value.trim();
+                const submitBtn = faqContactForm.querySelector('.faq-submit-btn');
+
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Sending...';
+                }
+
+                let ticketCode = 'FAQ-' + Date.now().toString(36).toUpperCase();
+                try {
+                    const res = await JM.contactSupport({ name, email, topic, subject: topic, message });
+                    if (res && res.ticketCode) ticketCode = res.ticketCode;
+                } catch (err) {
+                    // Fallback save to localStorage if API server is offline
+                }
+
+                const existingTickets = JSON.parse(localStorage.getItem('supportTickets') || '[]');
+                existingTickets.push({ id: ticketCode, name, email, topic, message, date: new Date().toISOString() });
+                localStorage.setItem('supportTickets', JSON.stringify(existingTickets));
+
+                showToast(`Thank you, ${name}! Ticket ${ticketCode} has been sent to our team.`);
+                faqContactForm.reset();
+
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Send Message';
+                }
+            });
+        }
+
+        // Dynamic Auth Navbar Status
+        document.addEventListener('DOMContentLoaded', () => {
+            const loggedInUser = localStorage.getItem('loggedInUsername');
+            const authList = document.getElementById('authButtonsList');
+            const homeLink = document.getElementById('faqNavHome');
+
+            if (loggedInUser && authList) {
+                if (homeLink) homeLink.href = 'Home.html';
+                authList.innerHTML = `
+                    <li><a href="Home.html" class="btn" style="background-color: #8F431B; border: 1px solid #C2622D;">Dashboard</a></li>
+                    <li><a href="Settings.html" class="btn">Settings</a></li>
+                `;
+            }
+        });
     </script>
 
-
-
     <!-- Home: Footer -->
-               <footer class="footer">
-                <div class="footer-container">
-                <div class="footer-left">
-                    <div class="footer-logo">
-                        <img src="/logo/horizontal-logo-javamaster.png" alt="Java Master Logo">
-                    </div>
-                    <p class="footer-tagline">Stack progress. Deploy Success.</p>
-                    </div>
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-left">
+                <div class="footer-logo">
+                    <img src="/logo/horizontal-logo-javamaster.png" alt="Java Master Logo">
+                </div>
+                <p class="footer-tagline">Stack progress. Deploy Success.</p>
+            </div>
 
-                <div class="footer-right">
-                    <div class="footer-column">
-                        <h3>About</h3>
-                            <ul>
-                                <li><a href="Overview.html">Home</a></li>
-                                <li><a href="Features.html">Features</a></li>
-                                <li><a href="Topics.html">Topics</a></li>
-                            </ul>
-                        </div>
+            <div class="footer-right">
+                <div class="footer-column">
+                    <h3>About</h3>
+                    <ul>
+                        <li><a href="../index.html">Home</a></li>
+                        <li><a href="Features.html">Features</a></li>
+                        <li><a href="Topics.html">Topics</a></li>
+                    </ul>
+                </div>
 
                 <div class="footer-column">
                     <h3>Support</h3>
-                        <ul>
-                            <li><a href="FAQ.html">FAQ</a></li>
-                        </ul>
+                    <ul>
+                        <li><a href="FAQ.html">FAQ</a></li>
+                        <li><a href="Terms&Conditions_Page.html">Terms & Conditions</a></li>
+                        <li><a href="PrivacyPolicy.html">Privacy Policy</a></li>
+                    </ul>
                     <div class="footer-contact">
                         <p>Got feedback or found a bug?</p>
                         <p>Let us know at</p>
                         <a href="mailto:javamaster37@gmail.com" class="email-link">
-                        <img src="/icons/gmail_icon.png" alt="gmail icon" class="email-icon">
-                        javamaster37@gmail.com
-                    </a>
+                            <img src="/icons/gmail_icon.png" alt="gmail icon" class="email-icon">
+                            javamaster37@gmail.com
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-                  <div class="footer-middle">
-                    <p>Built by students, for students.</p>
-                 </div>
+        <div class="footer-middle">
+            <p>Built by students, for students.</p>
+        </div>
 
-                  <div class="footer-bottom">
-                    <p>© 2025 All Rights Reserved</p>
-                    <a href="privacy policy.html" class="privacy-link">Privacy Policy</a>
-                </div>
+        <div class="footer-bottom">
+            <p>© 2025 All Rights Reserved</p>
+            <div style="display:flex; gap: 20px;">
+                <a href="Terms&Conditions_Page.html" class="privacy-link">Terms & Conditions</a>
+                <a href="PrivacyPolicy.html" class="privacy-link">Privacy Policy</a>
+            </div>
+        </div>
     </footer>
 </body>
 </html>

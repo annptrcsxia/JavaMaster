@@ -7,46 +7,173 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <link rel="icon" href="/logo/java-master-logo" type="image/png">
-    <link rel="stylesheet" href="Dashboard-navbar-style.css">
+    <link rel="stylesheet" href="/css/Dashboard-navbar-style.css">
     
     <style>
+        body {
+            background-color: #1b1816;
+            font-family: 'Bricolage Grotesque', sans-serif;
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+        }
+
         /* Main Content Styles */
         .main-content {
-            margin-left: 280px;
-            margin-top: 80px;
+            margin-left: var(--sidebar-width);
+            width: calc(100% - var(--sidebar-width));
+            flex: 1;
+            margin-top: 60px;
             padding: 40px 60px;
             min-height: calc(100vh - 80px);
+            max-width: 980px;
+            box-sizing: border-box;
         }
 
         .notifications-header {
-            margin-bottom: 30px;
+            margin-bottom: 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
 
         .notifications-header h1 {
-            font-size: 36px;
+            font-size: 38px;
             font-weight: 700;
             color: #ffffff;
             margin: 0;
         }
 
-        .clear-all-btn {
-            background: rgba(255, 255, 255, 0.1);
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .action-secondary-btn {
+            background: rgba(255, 255, 255, 0.08);
             color: #ffffff;
             border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 10px 20px;
-            border-radius: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
             cursor: pointer;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 14px;
-            font-weight: 500;
-            transition: all 0.3s;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .action-secondary-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            transform: translateY(-1px);
+        }
+
+        .clear-all-btn {
+            background: #522546;
+            color: #ffffff;
+            border: 1px solid #825375;
+            padding: 10px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: 'Bricolage Grotesque', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
         }
 
         .clear-all-btn:hover {
+            background: #6a2f5a;
+            transform: translateY(-1px);
+        }
+
+        /* Filter Tabs */
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+        }
+
+        .filter-tab {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            font-family: 'Bricolage Grotesque', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-tab:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .filter-tab.active {
+            background: #522546;
+            color: #ffffff;
+        }
+
+        .filter-count {
             background: rgba(255, 255, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 6px;
+        }
+
+        .filter-tab.active .filter-count {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Card interactive elements */
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .notif-cta-btn {
+            background: #522546;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-family: 'Bricolage Grotesque', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .notif-cta-btn:hover {
+            background: #733462;
+        }
+
+        .card-dismiss-btn {
+            background: none;
+            border: none;
+            color: #8b7a99;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            margin-left: auto;
+        }
+
+        .card-dismiss-btn:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: #d63031;
         }
 
         .notifications-container {
@@ -315,91 +442,103 @@
             <img src="/logo/horizontal-logo-javamaster.png" alt="Java Master logo" class="logo">
         </div>
 
-        <!-- Navigation Sections -->
+        <!-- Navigation Links -->
         <div class="nav-sections">
-            <a href="My level.html" class="nav-item">
-                <img src="/icons/level_icon.png" alt="level icon">
-                My level
+            <a href="Home.html" class="nav-item">
+                <img src="/icons/home.png" alt="Home">
+                Home
+            </a>
+
+            <a href="Learn.html" class="nav-item">
+                <img src="/icons/toga cap.png" alt="Learn">
+                Learn
             </a>
 
             <a href="Progress.html" class="nav-item">
-                <img src="/icons/coffee_icon.png" alt="coffee icon">
+                <img src="/icons/coffee.png" alt="Progress">
                 Progress
             </a>
 
             <a href="Profile.html" class="nav-item">
-                <img src="/icons/profile_icon.png" alt="profile icon">
+                <img src="/icons/profile.png" alt="Profile">
                 Profile
             </a>
 
-            <a href="Modules.html" class="nav-item">
-                <img src="/icons/decks_icon.png" alt="decks icon">
-                Modules
+            <a href="Lobby.html" class="nav-item">
+                <img src="/icons/lobby.png" alt="Lobby">
+                Lobby
             </a>
         </div>
 
-        <!-- Action Buttons -->
+        <!-- Study Button -->
         <div class="action-buttons">
-            <a href="Learn.html" class="action-btn learn-button">Learn</a>
-            <a href="Daily Challenges.html" class="action-btn daily-challenges-button">Daily Challenges</a>
-        </div>
-
-        <!-- Coins and Shop -->
-        <div class="bottom-section">
-            <div class="coins-section">
-                <span class="coins-label">My coins</span>
-                <div class="coins-amount">
-                    <img src="/icons/currency_icon.png" alt="coins icon">
-                    <span id="sidebar-coins">80</span>
-                </div>
-            </div>
-            <div class="shop-section">
-                <img src="/icons/shop_icon.png" alt="shop icon" class="shop-icon">
-                <a href="Shop.html" class="shop-button">Shop</a>
-            </div>
+            <a href="Study.html" class="action-btn study-button">
+                <img src="/icons/game console.png" alt="Study">
+                Study
+            </a>
         </div>
     </nav>
 
     <!-- Top Navigation Bar -->
-<div class="top-navbar">
-    <a href="Settings.html" class="icon-button">
-        <img src="/icons/settings_icon.png" alt="settings icon">
-    </a>
-    <a href="Notifications.html" class="icon-button">
-        <img src="/icons/notification_bell_icon.png" alt="notification icon">
-        <span class="notification-badge hidden" id="notificationBadge"></span>
-    </a>
-    
-    <!-- Profile Button with Dropdown Container -->
-    <div class="profile-container">
-        <button class="profile-button" id="profileButton">
-            <img src="/avatars/Avatar 1.png" alt="Profile Avatar" class="profile-avatar" id="navbarAvatar">
-            <img src="/icons/dropdown_icon.png" alt="dropdown icon" class="dropdown-icon">
-        </button>
+    <div class="top-navbar">
+        <a href="Notifications.html" class="icon-button active">
+            <img src="/icons/notification_bell_icon.png" alt="notification icon">
+            <span class="notification-badge hidden" id="notificationBadge"></span>
+        </a>
         
-        <!-- Dropdown Menu -->
-        <div class="dropdown-menu" id="dropdownMenu">
-            <a href="Profile.html" class="dropdown-item">
-                <img src="/icons/profile_icon.png" alt="profile icon">
-                Profile
-            </a>
-            <a href="FAQ.html" target="_blank" class="dropdown-item">
-                <img src="/icons/faq_icon.png" alt="faq icon">
-                FAQ
-            </a>
-            <a href="overview.html" class="dropdown-item logout" id="logoutBtn">
-                <img src="/icons/logout_icon.png" alt="logout icon">
-                Log out
-            </a>
+        <!-- Profile Button with Dropdown Container -->
+        <div class="profile-container">
+            <button class="profile-button" id="profileButton">
+                <img src="/avatars/Avatar 1.png" alt="Profile Avatar" class="profile-avatar" id="navbarAvatar">
+                <img src="/icons/dropdown_icon.png" alt="dropdown icon" class="dropdown-icon">
+            </button>
+            
+            <!-- Dropdown Menu -->
+            <div class="dropdown-menu" id="dropdownMenu">
+                <a href="Profile.html" class="dropdown-item">
+                    <img src="/icons/profile.png" alt="profile icon">
+                    Profile
+                </a>
+                <a href="Settings.html" class="dropdown-item">
+                    <img src="/icons/settings_icon.png" alt="settings icon">
+                    Settings
+                </a>
+                <a href="FAQ.html" target="_blank" class="dropdown-item">
+                    <img src="/icons/faq_icon.png" alt="faq icon">
+                    Help & FAQ
+                </a>
+                <a href="Log in page.html" class="dropdown-item logout" id="logoutBtn">
+                    <img src="/icons/logout_icon.png" alt="logout icon">
+                    Log out
+                </a>
+            </div>
         </div>
     </div>
-</div>
 
     <!-- Main Content Area For NOTIFICATIONS -->
     <main class="main-content">
         <div class="notifications-header">
             <h1>Notifications</h1>
-            <button class="clear-all-btn" id="clearAllBtn">Clear All</button>
+            <div class="header-actions">
+                <button type="button" class="action-secondary-btn" id="markAllReadBtn" onclick="markAllNotificationsAsRead()">Mark All Read</button>
+                <button type="button" class="clear-all-btn" id="clearAllBtn">Clear All</button>
+            </div>
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="filter-tabs">
+            <button type="button" class="filter-tab active" data-filter="all" onclick="setFilter('all')">
+                All <span class="filter-count" id="countAll">0</span>
+            </button>
+            <button type="button" class="filter-tab" data-filter="unread" onclick="setFilter('unread')">
+                Unread <span class="filter-count" id="countUnread">0</span>
+            </button>
+            <button type="button" class="filter-tab" data-filter="challenge" onclick="setFilter('challenge')">
+                Challenges
+            </button>
+            <button type="button" class="filter-tab" data-filter="system" onclick="setFilter('system')">
+                Rewards & System
+            </button>
         </div>
 
         <div class="notifications-container" id="notificationsContainer">
@@ -407,7 +546,7 @@
         </div>
     </main>
 
-        <div class="clear-all-modal" id="clearAllModal">
+    <div class="clear-all-modal" id="clearAllModal">
         <div class="clear-all-modal-content">
             <h2 class="clear-all-modal-title">Clear All Notifications?</h2>
             <p class="clear-all-modal-message">Are you sure you want to clear all notifications? This action cannot be undone.</p>
@@ -419,9 +558,9 @@
         </div>
     </div>
 
-
+    <script src="/js/api.js"></script>
     <script src="/js/notification-manager.js"></script>
-    <script src="coins-sync.js"></script>
+    <script src="/js/study-modal.js"></script>
     <script>
 
         // Dropdown functionality
@@ -444,201 +583,159 @@
             }
         });
 
-        // Load and display notifications from localStorage
-        function loadNotifications() {
-            const container = document.getElementById('notificationsContainer');
-                const notifications = NotificationManager.getAll();
+        let currentFilter = 'all';
+        let cachedNotifications = [];
+        let usingApi = false;
 
-                if (notifications.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <div class="empty-state-icon">🔔</div>
-                            <h2>No notifications yet</h2>
-                            <p>When you have new notifications, they'll appear here</p>
-                        </div>
-                    `;
-                    return;
+        async function syncNotificationsFromApi() {
+            try {
+                const data = await JM.notifications();
+                if (data && Array.isArray(data.notifications)) {
+                    usingApi = true;
+                    cachedNotifications = data.notifications;
+                    localStorage.setItem('notifications', JSON.stringify(cachedNotifications));
+                    NotificationManager.updateBadge();
+                }
+            } catch (err) {
+                usingApi = false;
+                NotificationManager.initializeDefaults();
+                cachedNotifications = NotificationManager.getAll();
+            }
+            renderNotifications();
+        }
+
+        function renderNotifications() {
+            const container = document.getElementById('notificationsContainer');
+            const allNotifications = usingApi ? cachedNotifications : NotificationManager.getAll();
+
+            // Update badge & tab counts
+            const unreadCount = allNotifications.filter(n => !n.read).length;
+            document.getElementById('countAll').textContent = allNotifications.length;
+            document.getElementById('countUnread').textContent = unreadCount;
+
+            // Filter notifications
+            let filtered = allNotifications;
+            if (currentFilter === 'unread') {
+                filtered = allNotifications.filter(n => !n.read);
+            } else if (currentFilter === 'challenge') {
+                filtered = allNotifications.filter(n => n.type === 'challenge' || n.type === 'streak');
+            } else if (currentFilter === 'system') {
+                filtered = allNotifications.filter(n => n.type === 'coins' || n.type === 'hearts' || n.type === 'hint' || n.type === 'system');
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔔</div>
+                        <h2>No notifications found</h2>
+                        <p>${currentFilter === 'unread' ? 'You have caught up with all your notifications!' : 'When you receive alerts or rewards, they will appear here.'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(notif => {
+                let actionBtnHtml = '';
+                if (notif.type === 'challenge') {
+                    actionBtnHtml = `<a href="Daily Challenges.html" class="notif-cta-btn">🎯 Start Challenge</a>`;
+                } else if (notif.type === 'coins' || notif.type === 'hearts' || notif.type === 'hint') {
+                    actionBtnHtml = `<a href="Shop.html" class="notif-cta-btn">🛒 Visit Shop</a>`;
+                } else if (notif.type === 'streak') {
+                    actionBtnHtml = `<a href="Learn.html" class="notif-cta-btn">📚 Keep Learning</a>`;
                 }
 
-                container.innerHTML = notifications.map(notif => `
-                    <div class="notification-card ${!notif.read ? 'unread' : ''}" data-id="${notif.id}">
+                return `
+                    <div class="notification-card ${!notif.read ? 'unread' : ''}" data-id="${notif.id}" onclick="markNotificationRead(${notif.id})">
                         <div class="notification-icon">${notif.icon}</div>
                         <div class="notification-content">
                             <p>${notif.message}</p>
                             <div class="notification-time">${NotificationManager.formatTime(notif.timestamp)}</div>
+                            ${actionBtnHtml ? `<div class="card-actions">${actionBtnHtml}</div>` : ''}
                         </div>
+                        <button type="button" class="card-dismiss-btn" title="Dismiss" onclick="event.stopPropagation(); deleteNotification(${notif.id})">&times;</button>
                     </div>
-                `).join('');
+                `;
+            }).join('');
         }
 
-        // Format timestamp to readable time
-        function formatTime(timestamp) {
-            const now = new Date();
-            const notifTime = new Date(timestamp);
-            const diffMs = now - notifTime;
-            const diffMins = Math.floor(diffMs / 60000);
-            const diffHours = Math.floor(diffMs / 3600000);
-            const diffDays = Math.floor(diffMs / 86400000);
-
-            if (diffMins < 1) return 'Just now';
-            if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
-            if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-            if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-            return notifTime.toLocaleDateString();
-        }
-
-        // Mark all notifications as read
-        function markAsRead() {
-            const stored = localStorage.getItem('notifications');
-            if (stored) {
-                const notifications = JSON.parse(stored);
-                notifications.forEach(n => n.read = true);
-                localStorage.setItem('notifications', JSON.stringify(notifications));
-                updateBadge();
-            }
-        }
-
-        // Update notification badge
-        function updateBadge() {
-            const stored = localStorage.getItem('notifications');
-            const notifications = stored ? JSON.parse(stored) : [];
-            const hasUnread = notifications.some(n => !n.read);
-            
-            const badge = document.getElementById('notificationBadge');
-            if (badge) {
-                if (hasUnread) {
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            }
-        }
-
-        // Clear all notifications
-        document.getElementById('clearAllBtn').addEventListener('click', () => {
-            showClearAllModal();
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            document.querySelectorAll('.filter-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filterType);
             });
-
-            function showClearAllModal() {
-                document.getElementById('clearAllModal').classList.add('active');
-            }
-
-            function cancelClearAll() {
-                document.getElementById('clearAllModal').classList.remove('active');
-            }
-
-            function confirmClearAll() {
-                NotificationManager.clearAll();
-                loadNotifications();
-                document.getElementById('clearAllModal').classList.remove('active');
-            }
-
-            // Close modal when clicking outside
-            document.getElementById('clearAllModal').addEventListener('click', function(e) {
-                if (e.target === this) {
-                    cancelClearAll();
-                }
-            });
-
-        // Initialize default notifications if none exist (for testing)
-        function initializeDefaults() {
-            const stored = localStorage.getItem('notifications');
-            if (!stored || JSON.parse(stored).length === 0) {
-                const defaultNotifications = [
-                    {
-                        id: Date.now() + 1,
-                        message: "Day 1 streak! You're brewing up some serious Java skills.",
-                        icon: "☕",
-                        type: "streak",
-                        timestamp: new Date().toISOString(),
-                        read: false
-                    },
-                    {
-                        id: Date.now() + 2,
-                        message: "You completed today's challenge! +10 XP added to your level.",
-                        icon: "🎉",
-                        type: "challenge",
-                        timestamp: new Date().toISOString(),
-                        read: false
-                    },
-                    {
-                        id: Date.now() + 3,
-                        message: "You earned 30 coins from today's streak. Spend them wisely!",
-                        icon: "💰",
-                        type: "coins",
-                        timestamp: new Date().toISOString(),
-                        read: false
-                    },
-                    {
-                        id: Date.now() + 4,
-                        message: "Hint used! Don't forget to buy more in the shop.",
-                        icon: "💡",
-                        type: "hint",
-                        timestamp: new Date(Date.now() - 7200000).toISOString(), // 2 hours ago
-                        read: false
-                    },
-                    {
-                        id: Date.now() + 5,
-                        message: "Need to refill more hearts? Buy more in the shop.",
-                        icon: "❤️",
-                        type: "hearts",
-                        timestamp: new Date(Date.now() - 18000000).toISOString(), // 5 hours ago
-                        read: false
-                    }
-                ];
-                localStorage.setItem('notifications', JSON.stringify(defaultNotifications));
-            }
+            renderNotifications();
         }
 
-        // Initialize on page load
-        NotificationManager.initializeDefaults();
-        NotificationManager.updateBadge();
-        loadNotifications();
-        
-        // Mark notifications as read after 1 second (user has viewed the page)
-        setTimeout(() => {
+        async function markNotificationRead(id) {
+            if (usingApi) {
+                try { await JM.markNotificationRead(id); } catch (err) {}
+                const target = cachedNotifications.find(n => String(n.id) === String(id));
+                if (target) target.read = true;
+            }
+            NotificationManager.markAsRead(id);
+            renderNotifications();
+        }
+
+        async function markAllNotificationsAsRead() {
+            if (usingApi) {
+                try { await JM.markAllNotificationsRead(); } catch (err) {}
+                cachedNotifications.forEach(n => n.read = true);
+            }
             NotificationManager.markAllRead();
-            loadNotifications(); // Reload to remove unread indicators
-        }, 1000);
-
-        
-        // Listen for changes from other tabs/windows
-            window.addEventListener('storage', function(e) {
-                if (e.key === 'coins') {
-                    loadCoinsDisplay();
-                }
-            });
-
-
-            // Load coins when page loads
-        window.addEventListener('DOMContentLoaded', loadCoinsDisplay);
-
-        // Logout functionality - clear session data before redirect
-        const logoutBtn = document.getElementById('logoutBtn');
-
-        if (logoutBtn) {
-            logoutBtn.addEventListener('click', function() {
-                // Clear login session data
-                localStorage.removeItem('loggedInUsername');
-                localStorage.removeItem('loggedInPassword');
-                
-                // The link will naturally redirect to overview.html
-                // No need to prevent default or manually redirect
-            });
+            renderNotifications();
         }
 
-        // Initialize notification badge
-        window.addEventListener('DOMContentLoaded', function() {
+        async function deleteNotification(id) {
+            if (usingApi) {
+                try { await JM.deleteNotification(id); } catch (err) {}
+                cachedNotifications = cachedNotifications.filter(n => String(n.id) !== String(id));
+            }
+            const notifications = NotificationManager.getAll().filter(n => String(n.id) !== String(id));
+            localStorage.setItem('notifications', JSON.stringify(notifications));
             NotificationManager.updateBadge();
+            renderNotifications();
+        }
+
+        // Clear all notifications modal
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            document.getElementById('clearAllModal').classList.add('active');
         });
 
-        // Close modal when clicking outside (add this if not already there)
+        function cancelClearAll() {
+            document.getElementById('clearAllModal').classList.remove('active');
+        }
+
+        async function confirmClearAll() {
+            if (usingApi) {
+                try { await JM.clearNotifications(); } catch (err) {}
+                cachedNotifications = [];
+            }
+            NotificationManager.clearAll();
+            renderNotifications();
+            document.getElementById('clearAllModal').classList.remove('active');
+        }
+
+        // Close modal when clicking outside
         document.getElementById('clearAllModal').addEventListener('click', function(e) {
             if (e.target === this) {
                 cancelClearAll();
             }
         });
-    </script>
+
+        // Initialize on page load
+        syncNotificationsFromApi();
+
+        // Logout functionality
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                try { await JM.logout(); } catch (err) {}
+                localStorage.removeItem('loggedInUsername');
+                localStorage.removeItem('loggedInPassword');
+                window.location.href = 'Log in page.html';
+            });
+        }
     </script>
 </body>
 </html>

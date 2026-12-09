@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Java Master - Welcome</title>
-    <link rel="icon" href="/logo/java-master-logo" type="image/png">
+    <link rel="icon" href="/logo/java-master-logo.png" type="image/png">
+    <link rel="stylesheet" href="/css/onboard-theme.css">
     <style>
         * {
             margin: 0;
@@ -748,7 +749,7 @@
         }
     </style>
 </head>
-<body>
+<body class="name-stage">
     <div class="container" id="nameSection">
         <h1 id="heading">Before we get started, what should I call you?</h1>
         <div class="input-wrapper">
@@ -889,6 +890,7 @@
         <h1 class="outro-message" id="outroMessage">Thank you for choosing Java Master !</h1>
     </div>
 
+    <script src="/js/api.js"></script>
     <script>
         const heading = document.getElementById('heading');
         const nameInput = document.getElementById('nameInput');
@@ -919,10 +921,9 @@
         const outroSection = document.getElementById('outroSection');
         const outroMessage = document.getElementById('outroMessage');
 
-        // Check if user has already completed onboarding
+        // Redirect if user has already completed onboarding
         if (localStorage.getItem('onboardingCompleted') === 'true') {
-            // User has already done onboarding, redirect to main page
-            window.location.href = 'My level.html';
+            window.location.href = 'Home.html';
         }
 
         let selectedPurpose = null;
@@ -933,17 +934,8 @@
             const yearLevelValue = yearLevel.value;
             const courseValue = course.value;
             
-            if (yearLevelValue && courseValue) {
-                finalProceedBtn.disabled = false;
-                finalProceedBtn.style.background = 'black';
-                finalProceedBtn.style.color = 'white';
-                finalProceedBtn.style.cursor = 'pointer';
-            } else {
-                finalProceedBtn.disabled = true;
-                finalProceedBtn.style.background = 'rgba(0, 0, 0, 0.3)';
-                finalProceedBtn.style.color = 'rgba(255, 255, 255, 0.4)';
-                finalProceedBtn.style.cursor = 'not-allowed';
-            }
+            finalProceedBtn.disabled = !(yearLevelValue && courseValue);
+            finalProceedBtn.style.cursor = finalProceedBtn.disabled ? 'not-allowed' : 'pointer';
         }
 
         // Add event listeners to course form fields
@@ -955,17 +947,8 @@
             const schoolValue = schoolName.value.trim();
             const branchValue = branch.value.trim();
             
-            if (schoolValue && branchValue) {
-                proceedSchoolBtn.disabled = false;
-                proceedSchoolBtn.style.background = 'black';
-                proceedSchoolBtn.style.color = 'white';
-                proceedSchoolBtn.style.cursor = 'pointer';
-            } else {
-                proceedSchoolBtn.disabled = true;
-                proceedSchoolBtn.style.background = 'rgba(0, 0, 0, 0.3)';
-                proceedSchoolBtn.style.color = 'rgba(255, 255, 255, 0.4)';
-                proceedSchoolBtn.style.cursor = 'not-allowed';
-            }
+            proceedSchoolBtn.disabled = !(schoolValue && branchValue);
+            proceedSchoolBtn.style.cursor = proceedSchoolBtn.disabled ? 'not-allowed' : 'pointer';
         }
 
         // Add event listeners to school form fields
@@ -1089,6 +1072,13 @@
             }
         });
 
+        nameInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !submitBtn.disabled) {
+                e.preventDefault();
+                submitBtn.click();
+            }
+        });
+
         submitBtn.addEventListener('click', function() {
             if (!this.disabled) {
                 const name = nameInput.value.trim();
@@ -1098,6 +1088,7 @@
                 
                 // Show welcome section after fade out
                 setTimeout(() => {
+                    document.body.classList.remove('name-stage');
                     nameSection.style.display = 'none';
                     welcomeSection.classList.add('show');
                     userName.textContent = name;
@@ -1226,32 +1217,44 @@
         });
 
         // Reason proceed button
-        reasonProceedBtn.addEventListener('click', function() {
+        reasonProceedBtn.addEventListener('click', async function() {
             if (!this.disabled) {
-                console.log('Selected reason:', selectedReason);
-
                 // Save all onboarding data to localStorage
-                const userName = nameInput.value.trim();
-                const yearLevel = document.getElementById('yearLevel').value;
-                const course = document.getElementById('course').value;
-                const school = schoolName.value;
+                const fullNameVal = nameInput.value.trim();
+                const yearVal = document.getElementById('yearLevel').value;
+                const courseVal = document.getElementById('course').value;
+                const schoolVal = schoolName.value;
                 const branchValue = branch.value;
 
                 // Save to localStorage
-                localStorage.setItem('profileName', userName);
-                if (yearLevel && course) {
-                    localStorage.setItem('profileGrade', `${yearLevel} year, ${course}`);
+                localStorage.setItem('profileName', fullNameVal);
+                if (yearVal && courseVal) {
+                    localStorage.setItem('profileGrade', `${yearVal} year, ${courseVal}`);
                 }
-                if (school) {
+                if (schoolVal) {
                     if (branchValue) {
-                        localStorage.setItem('profileSchool', `${school} - ${branchValue}`);
+                        localStorage.setItem('profileSchool', `${schoolVal} - ${branchValue}`);
                     } else {
-                        localStorage.setItem('profileSchool', school);
+                        localStorage.setItem('profileSchool', schoolVal);
                     }
                 }
-
-                // Mark onboarding as completed
                 localStorage.setItem('onboardingCompleted', 'true');
+
+                // Persist to backend API when available
+                try {
+                    await JM.completeOnboarding({
+                        fullName: fullNameVal,
+                        username: localStorage.getItem('loggedInUsername') || fullNameVal,
+                        purpose: selectedPurpose,
+                        yearLevel: yearVal,
+                        course: courseVal,
+                        schoolName: schoolVal,
+                        schoolBranch: branchValue,
+                        reason: selectedReason
+                    });
+                } catch (err) {
+                    // Already saved to localStorage above
+                }
 
                 reasonSection.classList.add('hide');
 
@@ -1262,7 +1265,7 @@
                      // Wait for typing animation to complete (2 seconds), then wait 4 more seconds before redirect
                     setTimeout(() => {
                         setTimeout(() => {
-                            window.location.href = 'My level.html';
+                            window.location.href = 'Home.html';
                         }, 4000);
                     }, 2000);
                 }, 500);

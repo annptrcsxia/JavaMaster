@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
-  <title>Java Master</title>
+  <title>Java Master — About</title>
   <link rel="icon" href="/logo/java-master-logo.png" type="image/png">
-  <link rel="stylesheet" href="/css/navbar-footer.css"> <!-- link for navbar&footer.css -->
-  <script src="/js/navbar-animation.js"></script>
-  <link rel="stylesheet" href="/css/style.css"> <!-- link for style.css -->
+  <link rel="stylesheet" href="/css/navbar-footer.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="home-page">
   <header>
@@ -25,7 +24,7 @@
         <!-- Center: Main Menu -->
         <div class="nav-center">
           <ul class="main-menu">
-            <li><a href="/">About</a></li>
+            <li><a href="/" class="active">About</a></li>
             <li><a href="/pages/Features.html">Features</a></li>
             <li><a href="/pages/Topics.html">Topics</a></li>
           </ul>
@@ -34,8 +33,8 @@
         <!-- Right: Buttons -->
         <div class="nav-right">
           <ul class="auth-buttons">
-            <li><a href="/pages/Log in page.html" class="btn">Log In</a></li>
-            <li><a href="/pages/Sign up page.html" class="btn">Sign Up</a></li>
+            <li><a href="pages/Log%20in%20page.html" class="btn">Log In</a></li>
+            <li><a href="pages/Sign%20up%20page.html" class="btn">Sign Up</a></li>
           </ul>
         </div>
       </div>
@@ -47,16 +46,26 @@
     <!-- Hero -->
     <section class="hero">
       <div class="hero-left">
+        <div class="hero-trust-pill">
+          <span class="trust-dot" aria-hidden="true"></span>
+          <span>Built by Students &bull; Interactive Java Curriculum &bull; Free Forever</span>
+        </div>
+
         <h1>
           <span>Learn to code</span>
           <span>Be a part of</span>
           <span class="highlight">Java Master</span>
         </h1>
-        <p class="hero-subtitle">Learn Java through bite-sized games.</p>
-        <a href="/pages/Sign up page.html" class="cta-button">Get Started</a>
+        <p class="hero-subtitle">Learn Java through bite-sized games, guided coding challenges, and live multiplayer study decks.</p>
+
+        <div class="hero-cta-group">
+          <a href="pages/Sign%20up%20page.html" class="cta-button">Get Started</a>
+          <a href="pages/Topics.html" class="cta-secondary">Explore Topics &rarr;</a>
+        </div>
       </div>
 
       <div class="hero-right">
+        <div class="hero-glow" aria-hidden="true"></div>
         <div class="image-stack">
           <img src="/icons/curly_braces.png" alt="curly braces" class="hero-icon icon-braces">
           <img src="/model/James Gosling avatar.png" alt="James Gosling avatar" class="avatar">
@@ -65,43 +74,79 @@
       </div>
     </section>
 
-    <!-- Why Java Master -->
-    <div class="why-section-wrapper">
+    <!-- Trust & Credibility Bar -->
+    <section class="trust-strip-wrapper" aria-label="Platform highlights">
+      <div class="trust-strip">
+        <div class="trust-metric">
+          <span class="trust-metric-value">6+ Modules</span>
+          <span class="trust-metric-label">Core Java Curriculum</span>
+        </div>
+        <div class="trust-divider" aria-hidden="true"></div>
+        <div class="trust-metric">
+          <span class="trust-metric-value">Instant Feedback</span>
+          <span class="trust-metric-label">Interactive Quizzes &amp; Hints</span>
+        </div>
+        <div class="trust-divider" aria-hidden="true"></div>
+        <div class="trust-metric">
+          <span class="trust-metric-value">Live Decks</span>
+          <span class="trust-metric-label">Solo Flashcards &amp; Class Rooms</span>
+        </div>
+        <div class="trust-divider" aria-hidden="true"></div>
+        <div class="trust-metric">
+          <span class="trust-metric-value">100% Free</span>
+          <span class="trust-metric-label">No Paywalls for Core Lessons</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- What is Java Master? -->
+    <section class="why-section-wrapper">
       <div class="why-content-container">
         <div class="why-hero-section">
-          <h1 class="scroll-animate">Why Java Master?</h1>
+          <span class="section-eyebrow scroll-animate">Platform Overview</span>
+          <h2 class="scroll-animate">What is Java Master?</h2>
           <p class="why-subtitle scroll-animate">Where Coding Meets Progress</p>
 
           <div class="why-cards-grid scroll-animate-delay">
             <div class="why-feature-card">
               <div class="why-card-inner">
-                <img src="/icons/game console icon.png" alt="Game Controller Icon" class="why-card-icon">
+                <div class="why-icon-badge">
+                  <img src="/icons/game console icon.png" alt="Game Controller Icon" class="why-card-icon">
+                </div>
+                <h3 class="why-card-title">Gamified Mastery</h3>
                 <p class="why-card-description">Java Master delivers an engaging, gamified approach that simplifies complex programming concepts.</p>
               </div>
             </div>
 
             <div class="why-feature-card scroll-animate-delay">
               <div class="why-card-inner">
-                <img src="/icons/check bulb icon.png" alt="Lightbulb Icon" class="why-card-icon">
+                <div class="why-icon-badge">
+                  <img src="/icons/check bulb icon.png" alt="Lightbulb Icon" class="why-card-icon">
+                </div>
+                <h3 class="why-card-title">Student-Focused Tools</h3>
                 <p class="why-card-description">It's designed for students, offering intuitive tools and instant feedback to support effective learning.</p>
               </div>
             </div>
 
             <div class="why-feature-card scroll-animate-delay">
               <div class="why-card-inner">
-                <img src="/icons/globe icon.png" alt="Globe Icon" class="why-card-icon">
+                <div class="why-icon-badge">
+                  <img src="/icons/globe icon.png" alt="Globe Icon" class="why-card-icon">
+                </div>
+                <h3 class="why-card-title">Real Coding Fluency</h3>
                 <p class="why-card-description">The platform builds real coding skills through interactive previews and progress tracking.</p>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- Benefits you'll get -->
-    <div class="benefits-section-wrapper">
+    <section class="benefits-section-wrapper">
       <div class="benefits-content-container">
         <div class="benefits-header">
+          <span class="section-eyebrow scroll-animate">Why Learners Stay</span>
           <h2 class="scroll-animate">Benefits you'll get</h2>
           <p class="scroll-animate">Helping You Build Confidence, Competence, and Code Fluency<br>the Smarter Way to Learn</p>
         </div>
@@ -111,7 +156,7 @@
             <img src="/images/learn-at-own-pace.png" alt="Learn at your own pace" class="benefit-card-image">
             <div class="benefit-card-overlay">
               <h3 class="benefit-card-title">Learn at your own pace</h3>
-              <p class="benefit-card-description">Progress through lessons whenever you're ready—no deadlines, no pressure.</p>
+              <p class="benefit-card-description">Progress through lessons whenever you're ready&mdash;no deadlines, no pressure.</p>
             </div>
           </div>
 
@@ -127,7 +172,7 @@
             <img src="/images/technical-field.png" alt="Designed for technical field" class="benefit-card-image">
             <div class="benefit-card-overlay">
               <h3 class="benefit-card-title">Designed for technical field</h3>
-              <p class="benefit-card-description">Built for students in IT, CS, and engineering—focused on real-world coding.</p>
+              <p class="benefit-card-description">Built for students in IT, CS, and engineering&mdash;focused on real-world coding.</p>
             </div>
           </div>
 
@@ -140,43 +185,94 @@
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- What makes us different -->
-    <div class="different-section-wrapper">
+    <section class="different-section-wrapper">
       <div class="different-content-container">
         <div class="different-left">
           <img src="/model/James Gosling Graduate.png" alt="James Gosling Graduate" class="different-avatar-image">
         </div>
 
         <div class="different-right">
-          <h2 class="scroll-animate">What makes us different from other?</h2>
-          <p class="different-subtitle scroll-animate">From Fundamentals to Real-World Projects—Built for Student Success</p>
+          <span class="section-eyebrow scroll-animate">Our Commitment</span>
+          <h2 class="scroll-animate">What makes us different from others?</h2>
+          <p class="different-subtitle scroll-animate">From Fundamentals to Real-World Projects&mdash;Built for Student Success</p>
 
           <div class="different-features-list scroll-animate-delay">
             <div class="different-feature-item">
               <img src="/icons/bullet check.png" alt="Check" class="different-check-icon">
-              <p class="different-feature-text">Build core programming concepts</p>
+              <div>
+                <p class="different-feature-text">Build core programming concepts</p>
+                <span class="different-feature-sub">Master syntax, data types, operators, and control structures step by step.</span>
+              </div>
             </div>
 
             <div class="different-feature-item scroll-animate-delay">
               <img src="/icons/bullet check.png" alt="Check" class="different-check-icon">
-              <p class="different-feature-text">Learn object-oriented concepts</p>
+              <div>
+                <p class="different-feature-text">Learn object-oriented concepts</p>
+                <span class="different-feature-sub">Grasp classes, objects, inheritance, and polymorphism with visual examples.</span>
+              </div>
             </div>
 
             <div class="different-feature-item scroll-animate-delay">
               <img src="/icons/bullet check.png" alt="Check" class="different-check-icon">
-              <p class="different-feature-text">Create Java projects</p>
+              <div>
+                <p class="different-feature-text">Create Java projects</p>
+                <span class="different-feature-sub">Apply your skills across interactive lessons, custom decks, and live class quizzes.</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-<!-- the progressive "you can…" scroll -->
+    <!-- Student Trust & Transparency Guarantees -->
+    <section class="assurance-section-wrapper">
+      <div class="assurance-container">
+        <div class="assurance-header scroll-animate">
+          <span class="section-eyebrow">Transparency &amp; Trust</span>
+          <h2>Designed with students in mind</h2>
+          <p>Clear policies, open topic roadmaps, and direct support whenever you get stuck.</p>
+        </div>
+
+        <div class="assurance-grid scroll-animate-delay">
+          <a href="/pages/Topics.html" class="assurance-card">
+            <div class="assurance-card-top">
+              <img src="/icons/toga cap.png" alt="" class="assurance-icon">
+              <span class="assurance-tag">Curriculum</span>
+            </div>
+            <h3>Aligned with CS &amp; IT Courses</h3>
+            <p>Review the complete beginner-to-intermediate topic roadmap before creating an account.</p>
+            <span class="assurance-link">Browse all topics &rarr;</span>
+          </a>
+
+          <a href="/pages/PrivacyPolicy.html" class="assurance-card">
+            <div class="assurance-card-top">
+              <img src="/icons/key.png" alt="" class="assurance-icon">
+              <span class="assurance-tag">Privacy</span>
+            </div>
+            <h3>Minimal Data, Zero Ad Tracking</h3>
+            <p>We only store what powers your learning progress and decks&mdash;never sold or shared with third parties.</p>
+            <span class="assurance-link">Read Privacy Policy &rarr;</span>
+          </a>
+
+          <a href="/pages/FAQ.html" class="assurance-card">
+            <div class="assurance-card-top">
+              <img src="/icons/faq_icon.png" alt="" class="assurance-icon">
+              <span class="assurance-tag">Support</span>
+            </div>
+            <h3>Direct Student Support</h3>
+            <p>Questions about lessons or spotted a bug? Reach our student team directly through the FAQ &amp; Support form.</p>
+            <span class="assurance-link">Visit Help &amp; FAQ &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progressive "you can..." scroll -->
     <section class="can-section">
-
-      <!-- Sticky intro. If you add or remove words, update --count to match. -->
       <div class="can-intro" style="--count: 5">
         <div class="can-intro-inner">
           <h2 class="can-lead">
@@ -193,14 +289,13 @@
         </div>
       </div>
 
-      <!-- Closing panel that grows in as you scroll -->
       <div class="can-reveal">
         <p class="can-reveal-text">and <span class="can-brand">Java Master</span> shows you how.</p>
-        <a href="/pages/Sign up page.html" class="cta-button">Get Started</a>
+        <a href="pages/Sign%20up%20page.html" class="cta-button">Get Started</a>
       </div>
-
     </section>
-    
+
+  </main>
 
   <!-- Footer -->
   <footer class="footer">
@@ -216,7 +311,7 @@
         <div class="footer-column">
           <h3>Explore</h3>
           <ul>
-            <li><a href="/pages/About.html">About</a></li>
+            <li><a href="/">About</a></li>
             <li><a href="/pages/Features.html">Features</a></li>
             <li><a href="/pages/Topics.html">Topics</a></li>
           </ul>
@@ -225,7 +320,9 @@
         <div class="footer-column">
           <h3>Support</h3>
           <ul>
-            <li><a href="/pages/FAQ.html" target="_blank">FAQ</a></li>
+            <li><a href="/pages/FAQ.html">FAQ</a></li>
+            <li><a href="/pages/Terms&Conditions_Page.html">Terms &amp; Conditions</a></li>
+            <li><a href="/pages/PrivacyPolicy.html">Privacy Policy</a></li>
           </ul>
           <div class="footer-contact">
             <p>Got feedback or found a bug?</p>
@@ -244,11 +341,15 @@
     </div>
 
     <div class="footer-bottom">
-      <p>© 2026 All Rights Reserved</p>
-      <a href="/pages/PrivacyPolicy.html" target="_blank" class="privacy-link">Privacy Policy</a>
+      <p>&copy; 2026 All Rights Reserved</p>
+      <div style="display: flex; gap: 20px;">
+        <a href="/pages/Terms&Conditions_Page.html" class="privacy-link">Terms &amp; Conditions</a>
+        <a href="/pages/PrivacyPolicy.html" class="privacy-link">Privacy Policy</a>
+      </div>
     </div>
   </footer>
 
   <script src="/js/animation.js"></script>
+  <script src="/js/navbar-animation.js"></script>
 </body>
 </html>
