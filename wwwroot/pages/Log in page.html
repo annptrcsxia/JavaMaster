@@ -393,7 +393,11 @@
                     return;
                 }
 
-                // Local account check when backend is offline
+                showError('Could not reach the server. Please try again.');
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Log in';
+                return;
+                // (the old local fallback below is no longer reached; you can delete it later)
                 const registered = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
                 const matched = registered.find(u =>
                     (u.username && u.username.toLowerCase() === username.toLowerCase()) &&

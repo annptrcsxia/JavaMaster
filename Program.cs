@@ -1,5 +1,6 @@
 using JavaMaster.Api.Data;
 using JavaMaster.Api.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -9,6 +10,16 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
     builder.Services.AddMemoryCache();
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddCookie(o =>
+        {
+            o.Cookie.Name = "jm.auth";
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Lax;
+            o.ExpireTimeSpan = TimeSpan.FromDays(7);
+            o.SlidingExpiration = true;
+        });
     builder.Services.AddSingleton<JavaRunnerService>();
     builder.Services.AddScoped<FriendlyErrorService>();
 
@@ -73,7 +84,19 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseAuthentication();
 app.UseAuthorization();
+
+// CurrentUserService throws this when nobody is logged in: answer 401 instead of crashing.
+app.Use(async (context, next) =>
+{
+    try { await next(); }
+    catch (UnauthorizedAccessException) when (!context.Response.HasStarted)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        await context.Response.WriteAsJsonAsync(new { error = "Please log in." });
+    }
+});
 app.MapControllers();
 
 app.Run();

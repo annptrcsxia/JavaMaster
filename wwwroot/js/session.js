@@ -13,9 +13,34 @@ window.JMSession = {
         sessionStorage.clear();
     },
 
+    /* Ends the server session (cookie), then clears the browser data. */
+    logout: function () {
+        var done = function () {
+            JMSession.clear();
+            window.location.href = '/';
+        };
+        fetch('/api/auth/logout', { method: 'POST' }).then(done, done);
+    },
+
+    /* Ends the server session (cookie), then clears the browser data. */
+    logout: function () {
+        var done = function () {
+            JMSession.clear();
+            window.location.href = '/';
+        };
+        fetch('/api/auth/logout', { method: 'POST' }).then(done, done);
+    },
+
     requireLogin: function () {
         if (!localStorage.getItem('loggedInUsername')) {
             window.location.replace('/');
         }
     }
 };
+
+document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('#logoutBtn');
+    if (!link) return;
+    e.preventDefault();
+    JMSession.logout();
+}, true);

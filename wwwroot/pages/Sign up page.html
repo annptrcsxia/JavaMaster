@@ -420,7 +420,11 @@
                     return;
                 }
 
-                // Store locally if backend database is unreachable
+                showError('Could not reach the server. Please try again.');
+                signupBtn.disabled = false;
+                signupBtn.textContent = 'Create Account';
+                return;
+                // (the old local fallback below is no longer reached; you can delete it later)
                 const registered = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
                 if (registered.some(u => u.username && u.username.toLowerCase() === username.toLowerCase())) {
                     showError('That username is already taken.');
