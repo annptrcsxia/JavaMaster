@@ -72,6 +72,51 @@ namespace JavaMaster.Api.Migrations
                     b.ToTable("Decks");
                 });
 
+            modelBuilder.Entity("JavaMaster.Api.Entities.DeckAttempt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Accuracy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CoinsEarned")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DeckId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Failed")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("FirstTryCorrect")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("OutOfHearts")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("XpEarned")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeckId", "UserId");
+
+                    b.ToTable("DeckAttempts");
+                });
+
             modelBuilder.Entity("JavaMaster.Api.Entities.DeckCard", b =>
                 {
                     b.Property<int>("Id")

@@ -208,6 +208,19 @@ public class DecksController : ControllerBase
             payout.PaidPercent = earnedPercent;
         }
 
+        _db.DeckAttempts.Add(new DeckAttempt
+        {
+            UserId = user.Id,
+            DeckId = id,
+            Accuracy = accuracy,
+            FirstTryCorrect = req.FirstTryCorrect,
+            Total = total,
+            OutOfHearts = req.OutOfHearts,
+            Failed = failed,
+            XpEarned = xp,
+            CoinsEarned = coins
+        });
+
         try { await _db.SaveChangesAsync(); }
         catch (DbUpdateException)
         {
@@ -232,6 +245,51 @@ public class DecksController : ControllerBase
             coinsEarned = coins, streakBonus, coinsTotal = user.Coins,
             rankBefore = rankBefore.Name, rankAfter = rankAfter.Name,
             streak = user.CurrentStreak
+        });
+    }
+
+    // Leaderboard: best run per player. Highest accuracy wins, earliest run wins a tie. Failed runs do not count.
+        [HttpGet("{id:int}/leaderboard")]
+    public async Task<IActionResult> Leaderboard(int id)
+    {
+        var user = await _me.GetAsync();
+        var deck = await _db.Decks.FirstOrDefaultAsync(d => d.Id == id);
+        if (deck == null || (deck.OwnerUserId != user.Id && deck.Share != "public"))
+            return NotFound(new { error = "Deck not found." });
+
+        var ranks = await _db.Ranks.ToListAsync();
+        var runs = await _db.DeckAttempts
+            .Where(a => a.DeckId == id && !a.Failed)
+            .Join(_db.Users.Where(u => !u.IsDeleted), a => a.UserId, u => u.Id,
+                  (a, u) => new { a.UserId, u.FullName, u.AvatarPath, u.TotalXp, a.Accuracy, a.CreatedAt })
+            .ToListAsync();
+
+        // one row per player: best accuracy, earliest run wins a tie
+        var board = runs
+            .GroupBy(r => r.UserId)
+            .Select(g => g.OrderByDescending(r => r.Accuracy).ThenBy(r => r.CreatedAt).First())
+            .OrderByDescending(r => r.Accuracy).ThenBy(r => r.CreatedAt)
+            .Select((r, i) =>
+            {
+                var rank = RankCalculator.For(r.TotalXp, ranks);
+                return new
+                {
+                    rank = i + 1,
+                    name = r.FullName,
+                    avatar = r.AvatarPath,
+                    rankName = rank.Name,
+                    rankIcon = "/rank titles/" + rank.IconFile,
+                    accuracy = r.Accuracy,
+                    isYou = r.UserId == user.Id
+                };
+            })
+            .ToList();
+
+        return Ok(new
+        {
+            entries = board.Take(10),
+            you = board.FirstOrDefault(b => b.isYou),   // your row, even outside the top 10
+            players = board.Count
         });
     }
 

@@ -313,6 +313,48 @@
         @media (max-width: 700px) {
             .ov-head { flex-wrap: wrap; }
         }
+        /* leaderboard */
+        .ov-board {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 18px 0 0 34px;
+            animation: ov-fade .4s ease-out both;
+        }
+
+        .lb-row {
+            display: grid;
+            grid-template-columns: 44px 48px minmax(0, 1fr) auto 76px;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 22px;
+            border: 1px solid #4a3c34;
+            border-radius: 22px;
+            background: #221b18;
+        }
+
+        .lb-row.you { border-color: #7a5530; background: #2d2218; }
+
+        .lb-pos { font-size: 20px; font-weight: 600; color: #a99c92; text-align: center; }
+        .lb-row.p1 .lb-pos { color: #f0b429; }
+        .lb-row.p2 .lb-pos { color: #c9c2bb; }
+        .lb-row.p3 .lb-pos { color: #c98a5a; }
+
+        .lb-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: #2a2420; }
+        .lb-name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+
+        .lb-rank { display: flex; align-items: center; gap: 8px; color: #EBCCA4; font-size: 14px; font-weight: 500; }
+        .lb-rank img { width: 28px; height: 28px; object-fit: contain; }
+
+        .lb-acc { font-size: 20px; font-weight: 600; color: #f0b429; text-align: right; }
+        .lb-gap { text-align: center; color: #a99c92; letter-spacing: .3em; }
+        .lb-empty { padding: 36px; border: 1px dashed #5b4a40; border-radius: 22px; text-align: center; color: #b9aea5; }
+
+        @media (max-width: 700px) {
+            .ov-board { margin-left: 0; }
+            .lb-row { grid-template-columns: 36px 40px minmax(0, 1fr) 64px; }
+            .lb-rank { display: none; }
+        }
     </style>
 </head>
 <body>
@@ -428,11 +470,12 @@
                 </div>
 
                 <div class="ov-tabs">
-                    <button type="button" class="ov-tab on">Cards</button>
-                    <button type="button" class="ov-tab">Leaderboard</button>
+                    <button type="button" class="ov-tab on" id="tabCards">Cards</button>
+                    <button type="button" class="ov-tab" id="tabBoard">Leaderboard</button>
                 </div>
 
                 <div class="ov-cards" id="ovCards"></div>
+                <div class="ov-board" id="ovBoard" style="display:none"></div>
             </section>
 
             <section class="ov-empty" id="ovEmpty" hidden>
@@ -540,6 +583,66 @@
             return card;
         }
 
+    // ---- Leaderboard tab ----
+        function avatarSrc(path) {
+            return '/' + String(path || 'avatars/Avatar 1.png').replace(/^\/+/, '');
+        }
+
+        function boardRow(e) {
+            const row = el('div', 'lb-row' + (e.isYou ? ' you' : '') + (e.rank <= 3 ? ' p' + e.rank : ''));
+            row.appendChild(el('span', 'lb-pos', e.rank));
+
+            const img = el('img', 'lb-avatar');
+            img.src = avatarSrc(e.avatar);
+            img.alt = '';
+            row.appendChild(img);
+
+            row.appendChild(el('span', 'lb-name', e.name + (e.isYou ? ' (You)' : '')));
+
+            const rank = el('span', 'lb-rank');
+            const icon = el('img');
+            icon.src = e.rankIcon;
+            icon.alt = '';
+            rank.append(icon, document.createTextNode(e.rankName));
+            row.appendChild(rank);
+
+            row.appendChild(el('span', 'lb-acc', e.accuracy + '%'));
+            return row;
+        }
+
+        function renderBoard(data) {
+            const box = $('ovBoard');
+            box.innerHTML = '';
+            if (!data.entries.length) {
+                box.appendChild(el('div', 'lb-empty', 'No runs yet. Finish this deck to take the first spot.'));
+                return;
+            }
+            data.entries.forEach(e => box.appendChild(boardRow(e)));
+            if (data.you && data.you.rank > data.entries.length) {   // you are outside the top 10
+                box.appendChild(el('div', 'lb-gap', '⋯'));
+                box.appendChild(boardRow(data.you));
+            }
+        }
+
+        function setupTabs(deckId) {
+            const showCards = on => {
+                $('ovCards').style.display = on ? '' : 'none';
+                $('ovBoard').style.display = on ? 'none' : '';
+                $('tabCards').classList.toggle('on', on);
+                $('tabBoard').classList.toggle('on', !on);
+            };
+            $('tabCards').addEventListener('click', () => showCards(true));
+            $('tabBoard').addEventListener('click', async () => {
+                showCards(false);
+                try {
+                    renderBoard(await JM.leaderboard(deckId));
+                } catch (e) {
+                    $('ovBoard').innerHTML = '';
+                    $('ovBoard').appendChild(el('div', 'lb-empty', 'Could not load the leaderboard.'));
+                }
+            });
+        }
+
     async function render() {
             const deck = await loadDeck();
             $('ovDeck').hidden = !deck;
@@ -573,6 +676,7 @@
                 tags.appendChild(row);
             }
 
+            setupTabs(deck.id);
             const list = $('ovCards');
             deck.cards.forEach((c, i) => {
                 const card = renderCard(c);
