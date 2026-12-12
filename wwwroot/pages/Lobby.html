@@ -160,6 +160,14 @@
                     <p class="decks-empty-text">You haven’t created any decks yet, start your first one now.</p>
                     <a href="/pages/Loading-screen.html" class="create-deck-btn" id="createDeckBtn">+ Create your first deck</a>
                 </div>
+
+                <!-- Shown only when at least one deck is archived -->
+                <div class="archived-link-wrap" id="archivedLinkWrap" hidden>
+                    <a href="/pages/Archive decks.html" class="view-archived-btn">
+                        <img src="/icons/archive.png" alt="">
+                        View archived decks
+                    </a>
+                </div>
             </section>
 
         </div>
@@ -184,6 +192,17 @@
     let decks = [];
     let sortKey = 'newest';   // every visit starts with the newest or most recently edited deck first
     let openMenu = null;      // { btn, panel } of the menu that is open right now
+
+    let archivedCount = 0;   // how many of the user's decks are archived
+
+    async function archiveDeck(id) {
+        try {
+            await JM.archiveDeck(id, true);
+        } catch (e) { return; }
+        decks = decks.filter(d => String(d.id) !== String(id));
+        archivedCount++;
+        render();
+    }
 
     function el(tag, cls, text) {
         const node = document.createElement(tag);
@@ -278,10 +297,12 @@
         panel.hidden = true;
         const shareItem = menuItem('button', 'Share', '/icons/share.png');
         shareItem.addEventListener('click', () => { closeMenus(); JMShare.open(deck.id, menuBtn); });
+        const archiveItem = menuItem('button', 'Archive', '/icons/archive.png');
+        archiveItem.addEventListener('click', () => { closeMenus(); archiveDeck(deck.id); });
         panel.append(
             menuItem('a', 'Edit', '/icons/edit.png', '/pages/Building-deck.html?id=' + encodeURIComponent(deck.id)),
             shareItem,
-            menuItem('button', 'Archive', '/icons/archive.png')
+            archiveItem
         );
         menuBtn.addEventListener('click', e => toggleMenu(menuBtn, panel, e.detail === 0));
 
@@ -314,6 +335,7 @@
         $('decksEmptyState').hidden = decks.length > 0;
         $('decksTools').hidden = decks.length === 0;
         $('decksGrid').hidden = decks.length === 0;
+        $('archivedLinkWrap').hidden = archivedCount === 0;
         renderGrid();
     }
 
@@ -349,7 +371,11 @@
     $('hostDeckBtn').addEventListener('click', e => JMShare.openPublish(e.currentTarget));
     $('joinDeckBtn').addEventListener('click', e => JMShare.openJoin(e.currentTarget));
     $('decksEmptyState').hidden = true;   // nothing flashes while decks load
-    loadDecks().then(list => { decks = list; render(); });
+    loadDecks().then(list => {
+        decks = list.filter(d => !d.isArchived);
+        archivedCount = list.length - decks.length;
+        render();
+    });
 })();
 </script>
 </body>

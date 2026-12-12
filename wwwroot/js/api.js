@@ -37,5 +37,7 @@ const JM = {
     deckByCode:   (code)           => api('/decks/code/' + encodeURIComponent(code)),
     updateDeck:   (id, deck)       => api('/decks/' + id, { method: 'PUT', body: JSON.stringify(deck) }),
     setDeckShare: (id, share)      => api('/decks/' + id + '/share', { method: 'PATCH', body: JSON.stringify({ share }) }),
-    leaderboard:  (id)             => api('/decks/' + id + '/leaderboard')
+    leaderboard:  (id)             => api('/decks/' + id + '/leaderboard'),
+    archiveDeck:  (id, archived)   => api('/decks/' + id + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) }),
+    deleteDeck:   (id)             => api('/decks/' + id, { method: 'DELETE' })
 };

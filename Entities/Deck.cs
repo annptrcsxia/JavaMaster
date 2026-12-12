@@ -16,5 +16,7 @@ public class Deck
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+    public bool IsArchived { get; set; }            // hidden from Lobby, blocked for other players
+
     public List<DeckCard> Cards { get; set; } = new();
 }

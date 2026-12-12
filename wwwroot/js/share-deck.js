@@ -499,7 +499,7 @@
         if (!Array.isArray(list)) return false;
         if (!root) build();
         pubHasDecks = list.length > 0;
-                pubDecks = list.filter(d => d.share === 'public');
+                pubDecks = list.filter(d => d.share === 'public' && !d.isArchived);
         fillPublish();
         showView('publish');
         root.hidden = false;

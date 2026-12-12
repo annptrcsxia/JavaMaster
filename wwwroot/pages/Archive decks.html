@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java Master - Archived Decks</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="/logo/java-master-logo.png" type="image/png">
+    <link rel="stylesheet" href="/css/Dashboard-navbar-style.css">
+    <link rel="stylesheet" href="/css/Lobby-style.css">
+</head>
+<body>
+    <!-- Sidebar Navigation (no item is active on this page) -->
+    <nav class="sidebar">
+        <div class="logo-section">
+            <img src="/logo/horizontal-logo-javamaster.png" alt="Java Master logo" class="logo">
+        </div>
+
+        <div class="nav-sections">
+            <a href="Home.html" class="nav-item">
+                <img src="/icons/home.png" alt="Home">
+                Home
+            </a>
+            <a href="Learn.html" class="nav-item">
+                <img src="/icons/toga cap.png" alt="Learn">
+                Learn
+            </a>
+            <a href="Progress.html" class="nav-item">
+                <img src="/icons/coffee.png" alt="Progress">
+                Progress
+            </a>
+            <a href="Profile.html" class="nav-item">
+                <img src="/icons/profile.png" alt="Profile">
+                Profile
+            </a>
+            <a href="Lobby.html" class="nav-item">
+                <img src="/icons/lobby.png" alt="Lobby">
+                Lobby
+            </a>
+        </div>
+
+        <div class="action-buttons">
+            <a href="Study.html" class="action-btn study-button">
+                <img src="/icons/game console.png" alt="Study">
+                Study
+            </a>
+        </div>
+    </nav>
+
+    <!-- Top Bar -->
+    <div class="top-navbar">
+        <a href="Notifications.html" class="icon-button">
+            <img src="/icons/notification_bell_icon.png" alt="notification icon">
+            <span class="notification-badge hidden" id="notificationBadge"></span>
+        </a>
+
+        <div class="profile-container">
+            <button class="profile-button" id="profileButton">
+                <img src="/avatars/Avatar 1.png" alt="Profile Avatar" class="profile-avatar" id="navbarAvatar">
+                <img src="/icons/dropdown_icon.png" alt="dropdown icon" class="dropdown-icon">
+            </button>
+
+            <div class="dropdown-menu" id="dropdownMenu">
+                <a href="Profile.html" class="dropdown-item" role="menuitem">
+                    <img src="/icons/profile.png" alt="">
+                    Profile
+                </a>
+                <a href="Settings.html" class="dropdown-item" role="menuitem">
+                    <img src="/icons/settings_icon.png" alt="">
+                    Settings
+                </a>
+                <a href="FAQ.html" class="dropdown-item" role="menuitem">
+                    <img src="/icons/faq_icon.png" alt="">
+                    Help
+                </a>
+                <a href="/" class="dropdown-item logout" id="logoutBtn" role="menuitem">
+                    <img src="/icons/logout_icon.png" alt="">
+                    Log out
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <main class="lobby-main">
+        <div class="lobby-content">
+            <section class="decks-section">
+                <div class="decks-head">
+                    <h2 class="lobby-heading">Archived Decks</h2>
+                </div>
+
+                <div class="decks-grid" id="decksGrid" hidden></div>
+
+                <div class="decks-empty archive-empty" id="decksEmptyState" hidden>
+                    <p class="archive-empty-text">No archived decks yet.</p>
+                    <p class="archive-empty-hint">Decks you archive from the Lobby will show up here.</p>
+                    <a href="Lobby.html" class="create-deck-btn archive-back-btn">Go back to Lobby</a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+<!-- Delete confirmation modal -->
+<div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle" hidden>
+    <div class="modal-card">
+        <img src="/icons/error-message.png" alt="alert" class="modal-icon">
+        <h2 class="modal-title" id="deleteTitle">Delete Deck</h2>
+        <p class="modal-text">Are you sure you want to delete?<br>This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button type="button" class="modal-btn keep-btn" id="keepBtn">No, Keep it.</button>
+            <button type="button" class="modal-btn hold-btn" id="holdDeleteBtn">
+                <span class="hold-fill"></span>
+                <span class="hold-label" id="holdLabel">Yes, Delete!</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Snackbar -->
+<div class="snackbar" id="snackbar" role="status" aria-live="polite">
+    <span id="snackText"></span>
+    <button type="button" id="snackBtn"></button>
+</div>
+
+<script src="/js/session.js"></script>
+<script src="/js/profile-dropdown.js"></script>
+<script src="/js/study-modal.js"></script>
+<script src="/js/api.js"></script>
+<script>
+(function () {
+    const MAX_TYPE_CHIPS = 2;
+    const HOLD_MS = 1500;   // how long to hold "Yes, Delete!"
+    const DONE_MS = 3000;   // how long "Deleted" stays on screen
+    const FADE_MS = 300;    // modal fade out
+    const TYPE_LABELS = {
+        'multiple-choice': 'Multiple Choice',
+        'true-false': 'True or False',
+        'matching': 'Matching Type',
+        'fill-blank-code': 'Fill in the Blanks Code',
+        'drag-drop-code': 'Drag and Drop Code'
+    };
+
+    const $ = id => document.getElementById(id);
+    let decks = [];       // archived decks only
+    let openMenu = null;  // { btn, panel }
+
+    function el(tag, cls, text) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+
+    async function restoreDeck(id) {
+        try {
+            await JM.archiveDeck(id, false);
+        } catch (e) {
+            showSnackbar('Could not restore. Try again.');
+            return;
+        }
+        decks = decks.filter(d => String(d.id) !== String(id));
+        render();
+        showSnackbar('Deck restored', 'Show in Lobby', () => { location.href = '/pages/Lobby.html'; });
+    }
+
+    async function loadDecks() {
+        try {
+            const list = await JM.decks();
+            return Array.isArray(list) ? list : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    /* ---------- three dots menu ---------- */
+    function closeMenus() {
+        if (!openMenu) return;
+        openMenu.panel.hidden = true;
+        openMenu.btn.setAttribute('aria-expanded', 'false');
+        openMenu = null;
+    }
+
+    function menuItems(panel) {
+        return [...panel.querySelectorAll('[role^="menuitem"]')];
+    }
+
+    function toggleMenu(btn, panel, byKeyboard) {
+        const wasOpen = openMenu && openMenu.panel === panel;
+        closeMenus();
+        if (wasOpen) return;
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        openMenu = { btn: btn, panel: panel };
+        if (byKeyboard) menuItems(panel)[0].focus();
+    }
+
+    function menuItem(label, icon) {
+        const item = el('button', '', label);
+        item.type = 'button';
+        item.setAttribute('role', 'menuitem');
+        const img = el('img');
+        img.src = icon;
+        img.alt = '';
+        item.appendChild(img);
+        return item;
+    }
+
+    /* ---------- cards ---------- */
+    function deckCard(deck) {
+        const overview = '/pages/Deck overview.html?id=' + encodeURIComponent(deck.id);
+        const card = el('article', 'deck-card');
+
+        const cover = el('img', 'deck-cover');
+        cover.src = '/cover/cover ' + deck.cover + '.jpg';
+        cover.alt = '';
+
+        const menuBtn = el('button', 'deck-menu', '⋮');
+        menuBtn.type = 'button';
+        menuBtn.setAttribute('aria-label', 'Options for ' + deck.name);
+        menuBtn.setAttribute('aria-haspopup', 'menu');
+        menuBtn.setAttribute('aria-expanded', 'false');
+
+        const panel = el('div', 'pop-menu card-menu');
+        panel.setAttribute('role', 'menu');
+        panel.hidden = true;
+        const restoreItem = menuItem('Restore', '/icons/archive.png');
+        restoreItem.addEventListener('click', () => { closeMenus(); restoreDeck(deck.id); });
+        const deleteItem = menuItem('Delete', '/icons/trash.png');
+        deleteItem.addEventListener('click', () => { closeMenus(); openDeleteModal(deck); });
+        panel.append(restoreItem, deleteItem);
+        menuBtn.addEventListener('click', e => toggleMenu(menuBtn, panel, e.detail === 0));
+
+        const info = el('div', 'deck-info');
+        const title = el('h3', 'deck-name');
+        const link = el('a', 'deck-link', deck.name);
+        link.href = overview;
+        title.appendChild(link);
+
+        const tags = el('div', 'deck-tags');
+        const n = deck.items;
+        tags.appendChild(el('span', 'deck-chip', n + (n === 1 ? ' Card' : ' Cards')));
+        const types = deck.types || [];
+        types.slice(0, MAX_TYPE_CHIPS).forEach(t => tags.appendChild(el('span', 'deck-chip', TYPE_LABELS[t] || t)));
+        if (types.length > MAX_TYPE_CHIPS) tags.appendChild(el('span', 'deck-chip', '+' + (types.length - MAX_TYPE_CHIPS)));
+
+        info.append(title, tags);
+        card.append(cover, menuBtn, panel, info);
+        return card;
+    }
+
+    function render() {
+        closeMenus();
+        const grid = $('decksGrid');
+        grid.innerHTML = '';
+        decks.forEach(d => grid.appendChild(deckCard(d)));
+        $('decksGrid').hidden = decks.length === 0;
+        $('decksEmptyState').hidden = decks.length > 0;
+    }
+
+    /* ---------- snackbar ---------- */
+    let snackTimer = null;
+    let snackAction = null;
+
+    function showSnackbar(text, btnLabel, action) {
+        $('snackText').textContent = text;
+        $('snackBtn').hidden = !btnLabel;   // no label = text only
+        $('snackBtn').textContent = btnLabel || '';
+        $('snackbar').classList.toggle('no-btn', !btnLabel);
+        snackAction = action || null;
+        $('snackbar').classList.add('show');
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(hideSnackbar, 6000);
+    }
+
+    function hideSnackbar() {
+        $('snackbar').classList.remove('show');
+        snackAction = null;
+    }
+
+    $('snackBtn').addEventListener('click', () => {
+        const action = snackAction;
+        hideSnackbar();
+        if (action) action();
+    });
+
+    /* ---------- delete modal (hold to delete) ---------- */
+    let pendingDeck = null;
+    let holdTimer = null;
+    let shakeTimer = null;
+    let deleting = false;   // true once the hold finished: modal can no longer be cancelled
+
+    function openDeleteModal(deck) {
+        pendingDeck = deck;
+        deleting = false;
+        resetHoldButton();
+        $('keepBtn').disabled = false;
+        $('deleteModal').classList.remove('fading');
+        $('deleteModal').hidden = false;
+        $('keepBtn').focus();
+    }
+
+    function closeDeleteModal() {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        $('deleteModal').hidden = true;
+        $('deleteModal').classList.remove('fading');
+        pendingDeck = null;
+        deleting = false;
+    }
+
+    function resetHoldButton() {
+        clearTimeout(shakeTimer);
+        $('holdDeleteBtn').classList.remove('holding', 'done', 'wobble');
+        $('holdLabel').textContent = 'Yes, Delete!';
+    }
+
+    function startHold(e) {
+        if (deleting || holdTimer) return;
+        if (e.type === 'keydown') {
+            if (e.key !== ' ' && e.key !== 'Enter') return;
+            e.preventDefault();
+        }
+        resetHoldButton();
+        $('holdDeleteBtn').classList.add('holding');
+        $('holdLabel').textContent = 'Keep holding...';
+        holdTimer = setTimeout(finishDelete, HOLD_MS);
+    }
+
+    function cancelHold() {
+        if (deleting || !holdTimer) return;
+        clearTimeout(holdTimer);
+        holdTimer = null;
+
+        const btn = $('holdDeleteBtn');
+        btn.classList.remove('holding', 'wobble');   // fill drains back by CSS
+        void btn.offsetWidth;                        // restart animation
+        btn.classList.add('wobble');
+        $('holdLabel').textContent = 'Yes, Delete!';
+
+        clearTimeout(shakeTimer);
+        shakeTimer = setTimeout(() => btn.classList.remove('wobble'), 450);
+    }
+
+    async function finishDelete() {
+        holdTimer = null;
+        deleting = true;
+        const deck = pendingDeck;
+        const btn = $('holdDeleteBtn');
+        $('keepBtn').disabled = true;
+
+        // delete on the server first. If it fails, nothing is lost.
+        try {
+            await JM.deleteDeck(deck.id);
+        } catch (e) {
+            deleting = false;
+            $('keepBtn').disabled = false;
+            resetHoldButton();
+            showSnackbar('Could not delete. Try again.');
+            return;
+        }
+
+        btn.classList.remove('holding');
+        btn.classList.add('done');
+        $('holdLabel').textContent = 'Deleted';
+        decks = decks.filter(d => d !== deck);
+        render();
+
+        // keep "Deleted" on screen, fade out, then snackbar
+        setTimeout(() => {
+            $('deleteModal').classList.add('fading');
+            setTimeout(() => {
+                closeDeleteModal();
+                showSnackbar('Deck deleted');
+            }, FADE_MS);
+        }, DONE_MS);
+    }
+
+    const holdBtn = $('holdDeleteBtn');
+    holdBtn.addEventListener('pointerdown', startHold);
+    holdBtn.addEventListener('pointerup', cancelHold);
+    holdBtn.addEventListener('pointerleave', cancelHold);
+    holdBtn.addEventListener('pointercancel', cancelHold);
+    holdBtn.addEventListener('keydown', startHold);
+    holdBtn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') cancelHold(); });
+    holdBtn.addEventListener('blur', cancelHold);
+    holdBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+    $('keepBtn').addEventListener('click', () => { if (!deleting) closeDeleteModal(); });
+    $('deleteModal').addEventListener('click', e => {
+        if (e.target === $('deleteModal') && !deleting) closeDeleteModal();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !$('deleteModal').hidden && !deleting) closeDeleteModal();
+    });
+
+    /* ---------- events ---------- */
+    document.addEventListener('click', e => {
+        if (openMenu && !openMenu.panel.contains(e.target) && !openMenu.btn.contains(e.target)) closeMenus();
+    });
+
+    document.addEventListener('keydown', e => {
+        if (!openMenu) return;
+        if (e.key === 'Escape') {
+            const btn = openMenu.btn;
+            closeMenus();
+            btn.focus();
+            return;
+        }
+        const items = menuItems(openMenu.panel);
+        const i = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    });
+
+    loadDecks().then(list => {
+        decks = list.filter(d => d.isArchived);
+        render();
+    });
+})();
+</script>
+</body>
+</html>

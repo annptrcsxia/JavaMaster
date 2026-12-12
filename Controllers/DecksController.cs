@@ -23,6 +23,7 @@ public class DecksController : ControllerBase
 
     public record DeckRequest(string? Name, string? Share, int Cover, JsonElement[]? Cards);
     public record ShareRequest(string? Share);
+    public record ArchiveRequest(bool Archived);
     public record CompleteRequest(int FirstTryCorrect, int Total, bool OutOfHearts);
 
     private sealed class ValidationError : Exception
@@ -42,7 +43,7 @@ public class DecksController : ControllerBase
             .OrderByDescending(d => d.UpdatedAt)
             .Select(d => new
             {
-                d.Id, d.Name, d.Share, d.CoverNumber, d.ShareCode, d.CreatedAt, d.UpdatedAt,
+                d.Id, d.Name, d.Share, d.CoverNumber, d.ShareCode, d.IsArchived, d.CreatedAt, d.UpdatedAt,
                 CardTypes = d.Cards.Select(c => c.Type).ToList()
             })
             .ToListAsync();
@@ -54,6 +55,7 @@ public class DecksController : ControllerBase
             share = r.Share,
             cover = r.CoverNumber,
             shareCode = r.ShareCode,
+            isArchived = r.IsArchived,
             items = r.CardTypes.Count,
             types = OrderTypes(r.CardTypes),
             createdAt = Utc(r.CreatedAt),
@@ -71,7 +73,7 @@ public class DecksController : ControllerBase
 
         var isOwner = deck.OwnerUserId == user.Id;
         // Private decks stay hidden from everyone else. 404, not 403, so ids do not leak.
-        if (!isOwner && deck.Share != "public")
+        if (!isOwner && (deck.Share != "public" || deck.IsArchived))
             return NotFound(new { error = "Deck not found." });
 
         return Ok(ToDetail(deck, deck.Cards, isOwner));
@@ -83,7 +85,7 @@ public class DecksController : ControllerBase
     {
         var clean = (code ?? "").Trim().ToUpperInvariant();
         var found = await _db.Decks
-            .Where(d => d.ShareCode == clean && d.Share == "public")
+            .Where(d => d.ShareCode == clean && d.Share == "public" && !d.IsArchived)
             .Select(d => new { d.Id })
             .FirstOrDefaultAsync();
         if (found == null) return NotFound(new { error = "No public deck matches that code." });
@@ -163,7 +165,7 @@ public class DecksController : ControllerBase
         var user = await _me.GetAsync();
         var deck = await _db.Decks.Include(d => d.Cards).FirstOrDefaultAsync(d => d.Id == id);
         // Same access rule as Get: your own deck, or a Public one
-        if (deck == null || (deck.OwnerUserId != user.Id && deck.Share != "public"))
+        if (deck == null || (deck.OwnerUserId != user.Id && (deck.Share != "public" || deck.IsArchived)))
             return NotFound(new { error = "Deck not found." });
 
         var total = deck.Cards.Count;
@@ -254,7 +256,7 @@ public class DecksController : ControllerBase
     {
         var user = await _me.GetAsync();
         var deck = await _db.Decks.FirstOrDefaultAsync(d => d.Id == id);
-        if (deck == null || (deck.OwnerUserId != user.Id && deck.Share != "public"))
+        if (deck == null || (deck.OwnerUserId != user.Id && (deck.Share != "public" || deck.IsArchived)))
             return NotFound(new { error = "Deck not found." });
 
         var ranks = await _db.Ranks.ToListAsync();
@@ -311,6 +313,43 @@ public class DecksController : ControllerBase
         return Ok(new { id = deck.Id, share = deck.Share, updatedAt = Utc(deck.UpdatedAt) });
     }
 
+    // Archive / Restore: does NOT move UpdatedAt
+    [HttpPatch("{id:int}/archive")]
+    public async Task<IActionResult> SetArchive(int id, [FromBody] ArchiveRequest req)
+    {
+        var user = await _me.GetAsync();
+        var deck = await _db.Decks.FirstOrDefaultAsync(d => d.Id == id && d.OwnerUserId == user.Id);
+        if (deck == null) return NotFound(new { error = "Deck not found." });
+
+        deck.IsArchived = req.Archived;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { id = deck.Id, isArchived = deck.IsArchived });
+    }
+
+    // Permanent delete: deck, cards, attempts (leaderboard), payouts. Archived decks only.
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var user = await _me.GetAsync();
+        var deck = await _db.Decks.Include(d => d.Cards)
+            .FirstOrDefaultAsync(d => d.Id == id && d.OwnerUserId == user.Id);
+        if (deck == null) return NotFound(new { error = "Deck not found." });
+        if (!deck.IsArchived) return BadRequest(new { error = "Archive the deck first." });
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+
+        _db.DeckAttempts.RemoveRange(await _db.DeckAttempts.Where(a => a.DeckId == id).ToListAsync());
+        _db.DeckPayouts.RemoveRange(await _db.DeckPayouts.Where(p => p.DeckId == id).ToListAsync());
+        _db.DeckCards.RemoveRange(deck.Cards);
+        _db.Decks.Remove(deck);
+        await _db.SaveChangesAsync();
+
+        await tx.CommitAsync();
+
+        return Ok(new { id });
+    }
+
     // ---------- Output ----------
 
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
@@ -331,6 +370,7 @@ public class DecksController : ControllerBase
             share = d.Share,
             cover = d.CoverNumber,
             shareCode = isOwner ? d.ShareCode : "",   // only the owner needs the code
+            isArchived = d.IsArchived,
             isOwner = isOwner,
             items = list.Count,
             types = OrderTypes(list.Select(c => c.Type)),
