@@ -111,10 +111,10 @@ main {
 
 .beginner-topics-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  column-gap: 56px;
-  row-gap: 42px;
-  max-width: 960px;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 48px;
+  row-gap: 32px;
+  max-width: 820px;
   margin: 0 auto;
 }
 

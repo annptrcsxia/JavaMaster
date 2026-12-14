@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" href="/logo/java-master-logo.webp" type="image/webp">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create an Account</title>
+    <title>Java Master - Sign Up</title>
+    <link rel="icon" href="/logo/java-master-logo.webp" type="image/webp">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -13,569 +14,416 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             min-height: 100vh;
             display: flex;
-            justify-content: center;
             align-items: center;
-            position: relative;
-            overflow: auto;
+            justify-content: center;
+            padding: 24px;
+            background: linear-gradient(180deg, #df5f1f 0%, #c84b14 26%, #6a280b 58%, #1d0c04 82%, #070301 100%);
+            color: #ffffff;
         }
 
-        .background {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            z-index: -1;
-            background: linear-gradient(135deg, #3b1d5e 0%, #7b3fa0 45%, #ff6b9d 100%);
-        }
-
-        .container {
-            background: rgba(68, 68, 68, 0.9);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 0;
-            max-width: 850px;
-            width: 90%;
+        .auth-card {
+            width: min(100%, 790px);
+            background: #333333;
+            border-radius: 26px;
+            padding: 26px;
             display: grid;
-            grid-template-columns: 0.95fr 1.05fr;
-            gap: 0;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            overflow: hidden;
-            margin: auto;
+            grid-template-columns: 1fr 1.03fr;
+            gap: 28px;
+            align-items: stretch;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
         }
 
-        .form-section {
-            padding: 30px 30px 25px 30px;
+        .form-pane {
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
-            padding-top: 45px;
+            justify-content: center;
+            padding: 16px 8px 16px 16px;
         }
 
-        .form-section h1 {
-            color: white;
-            font-size: 2rem;
+        .form-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.025em;
+            line-height: 1.15;
             margin-bottom: 6px;
-            font-weight: 600;
         }
 
-        .form-section p {
-            color: rgba(255, 255, 255, 0.6);
-            margin-bottom: 28px;
-            font-size: 0.8rem;
+        .form-subtitle {
+            font-size: 12.5px;
+            color: #8f8a85;
+            margin-bottom: 24px;
         }
 
-        .input-group {
-            margin-bottom: 8px;
+        .field-group {
+            margin-bottom: 14px;
+        }
+
+        .input-wrap {
             position: relative;
         }
 
-        .input-group input {
+        .field-input {
             width: 100%;
-            padding: 12px 16px;
-            padding-right: 45px;
-            border: none;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.95);
-            font-size: 0.9rem;
-            transition: all 0.3s ease;
-            color: #333;
-        }
-
-        .input-group input::placeholder {
-            color: #999;
-        }
-
-        .input-group input:focus {
+            height: 43px;
+            border: 2px solid transparent;
+            border-radius: 9px;
+            background: #ded8d2;
+            color: #1c1917;
+            font-family: inherit;
+            font-size: 13.5px;
+            padding: 0 14px;
             outline: none;
-            background: white;
-            box-shadow: 0 0 0 2px rgba(255, 99, 132, 0.5);
+            transition: border-color 0.2s, background-color 0.2s;
         }
 
-        .input-group input.error {
-            box-shadow: 0 0 0 2px #ff4757;
-            border: none;
+        .field-input::placeholder {
+            color: #4f4b47;
         }
 
-        .eye-icon {
+        .field-input.has-icon {
+            padding-right: 42px;
+        }
+
+        .field-input:focus {
+            background: #ebe6e1;
+            border-color: #df6628;
+        }
+
+        .toggle-pw-btn {
             position: absolute;
-            right: 14px;
-            top: 12px;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #5b5651;
             cursor: pointer;
-            color: #888;
-            user-select: none;
-            width: 20px;
-            height: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 0;
-            border: none;
-            background: none;
+            padding: 4px;
         }
 
-        .eye-icon svg {
-            width: 18px;
-            height: 18px;
+        .toggle-pw-btn:hover {
+            color: #24201c;
         }
 
-        .error-message {
-            color: #ff6b6b;
-            font-size: 0.72rem;
-            margin-top: 4px;
-            min-height: 15px;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-
-        .error-message.show {
-            opacity: 1;
-        }
-
-        .checkbox-group {
+        .terms-row {
             display: flex;
             align-items: flex-start;
-            margin-bottom: 30px;
-            margin-top: 2px;
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 0.75rem;
-        }
-
-        .checkbox-group input[type="checkbox"] {
-            width: 16px;
-            height: 16px;
-            margin-right: 8px;
-            margin-top: 2px;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-
-        .checkbox-group label {
+            gap: 10px;
+            margin: 6px 0 20px;
+            font-size: 11.5px;
             line-height: 1.4;
+            color: #b7b1ab;
         }
 
-        .checkbox-group a {
-            color: #ff6b9d;
-            text-decoration: none;
-        }
-
-        .checkbox-group a:hover {
-            text-decoration: underline;
-        }
-
-        .create-btn {
-            width: 100%;
-            padding: 11px;
-            background: linear-gradient(135deg, #ff6b9d 0%, #ff4757 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            font-weight: 600;
+        .terms-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            min-width: 22px;
+            border: 2px solid #ffffff;
+            border-radius: 5px;
+            background: transparent;
             cursor: pointer;
-            transition: all 0.3s ease;
-            margin-bottom: 12px;
+            position: relative;
+            margin-top: 2px;
+            transition: background-color 0.2s, border-color 0.2s;
         }
 
-        .create-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(255, 71, 87, 0.4);
+        .terms-checkbox:checked {
+            background: #bf5a22;
+            border-color: #bf5a22;
         }
 
-        .create-btn:disabled {
-            background: #999;
-            cursor: not-allowed;
-            transform: none;
+        .terms-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 2px;
+            width: 5px;
+            height: 10px;
+            border: solid #ffffff;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
         }
 
-        .pw-rules {
-            list-style: none;
-            margin: 9px 0 0;
-            padding: 0;
-            display: grid;
-            gap: 4px;
-            font-size: 12px;
-            color: rgba(255, 255, 255, .72);
-        }
-
-        .pw-rules li {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            transition: color .15s ease, opacity .15s ease;
-            opacity: .75;
-        }
-
-        .pw-rules li::before {
-            content: "○";
-            width: 14px;
-            text-align: center;
-            font-weight: 700;
-        }
-
-        .pw-rules li.ok {
-            color: #9fe3b0;
-            opacity: 1;
-        }
-
-        .pw-rules li.ok::before {
-            content: "✓";
-        }
-
-        .login-link {
-            text-align: center;
-            color: rgba(255, 255, 255, 0.6);
-            font-size: 0.8rem;
-        }
-
-        .login-link a {
-            color: white;
+        .terms-row a {
+            color: #e6dfd9;
             font-weight: 600;
             text-decoration: none;
         }
 
-        .login-link a:hover {
+        .terms-row a:hover {
             text-decoration: underline;
         }
 
-        .image-section {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 25px;
-            background: rgba(58, 58, 58, 0.5);
+        .error-banner {
+            display: none;
+            background: rgba(220, 68, 55, 0.16);
+            border: 1px solid rgba(235, 97, 83, 0.5);
+            color: #ffb8b0;
+            font-size: 12.5px;
+            line-height: 1.4;
+            border-radius: 8px;
+            padding: 9px 12px;
+            margin-bottom: 14px;
         }
 
-        .image-section img {
+        .error-banner.show {
+            display: block;
+        }
+
+        .submit-btn {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: 9px;
+            background: #bf5a22;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .submit-btn:hover {
+            background: #d2662a;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.99);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .bottom-link-row {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 12.5px;
+            color: #8f8a85;
+        }
+
+        .bottom-link-row a {
+            color: #ffffff;
+            font-weight: 600;
+            text-decoration: none;
+            margin-left: 4px;
+        }
+
+        .bottom-link-row a:hover {
+            text-decoration: underline;
+        }
+
+        .art-pane {
+            background: #0a0604;
+            border-radius: 20px;
+            overflow: hidden;
+            min-height: 430px;
+            position: relative;
+        }
+
+        .art-img {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
-            max-height: 450px;
             object-fit: cover;
-            border-radius: 12px;
+            display: block;
+            filter: grayscale(100%) brightness(1.08) sepia(100%) hue-rotate(-16deg) saturate(4.4) contrast(1.18);
         }
 
-        @media (max-width: 768px) {
-            .container {
+        @media (max-width: 720px) {
+            .auth-card {
                 grid-template-columns: 1fr;
-                padding: 30px 20px;
+                padding: 22px;
             }
 
-            .form-section {
-                padding: 30px 25px;
+            .form-pane {
+                padding: 8px 4px;
             }
 
-            .image-section {
-                display: none;
+            .art-pane {
+                min-height: 220px;
+                order: -1;
             }
         }
     </style>
 </head>
 <body>
-    <div class="background" aria-hidden="true"></div>
+    <main class="auth-card">
+        <section class="form-pane">
+            <h1 class="form-title">Create an Account</h1>
+            <p class="form-subtitle">Enter personal data to create your account</p>
 
-    <div class="container">
-        <div class="form-section">
-            <h1>Create an Account</h1>
-            <p>Enter personal data to create your account</p>
+            <div class="error-banner" id="errorBanner"></div>
 
-            <form id="signupForm">
-                <div class="input-group">
-                    <input type="text" id="username" placeholder="Username" autocomplete="username" required>
-                    <div class="error-message" id="usernameError">Use letters, numbers, . and _ only</div>
+            <form id="signupForm" novalidate>
+                <div class="field-group">
+                    <input
+                        type="text"
+                        id="usernameInput"
+                        class="field-input"
+                        placeholder="Username"
+                        autocomplete="username"
+                        required
+                    >
                 </div>
 
-                <div class="input-group">
-                    <input type="password" id="password" placeholder="Enter password" autocomplete="new-password" required>
-                    <button type="button" class="eye-icon" id="passwordEye" aria-label="Show password" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                            <line x1="1" y1="1" x2="23" y2="23"></line>
-                        </svg>
-                    </button>
-                    <div class="error-message" id="passwordError">Min 8 chars with letters, numbers & symbols</div>
-                    <ul class="pw-rules" id="pwRules" aria-live="polite">
-                        <li data-rule="length">8–128 characters</li>
-                        <li data-rule="letter">At least one letter</li>
-                        <li data-rule="number">At least one number</li>
-                        <li data-rule="symbol">At least one symbol</li>
-                    </ul>
+                <div class="field-group">
+                    <div class="input-wrap">
+                        <input
+                            type="password"
+                            id="passwordInput"
+                            class="field-input has-icon"
+                            placeholder="Enter password"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <button type="button" class="toggle-pw-btn" data-target="passwordInput" aria-label="Show password">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="input-group">
-                    <input type="password" id="confirmPassword" placeholder="Confirm password" autocomplete="new-password" required>
-                    <button type="button" class="eye-icon" id="confirmEye" aria-label="Show password" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                            <line x1="1" y1="1" x2="23" y2="23"></line>
-                        </svg>
-                    </button>
-                    <div class="error-message" id="confirmError">Passwords don't match</div>
+                <div class="field-group">
+                    <div class="input-wrap">
+                        <input
+                            type="password"
+                            id="confirmPasswordInput"
+                            class="field-input has-icon"
+                            placeholder="Confirm password"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <button type="button" class="toggle-pw-btn" data-target="confirmPasswordInput" aria-label="Show password">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                <line x1="1" y1="1" x2="23" y2="23"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="checkbox-group">
-                    <input type="checkbox" id="terms" required>
-                    <label for="terms">I agree to the <a href="Terms&Conditions_Page.html" target="_blank">Terms and Conditions</a> and <a href="PrivacyPolicy.html" target="_blank">Privacy Policy</a></label>
-                </div>
+                <label class="terms-row">
+                    <input type="checkbox" id="termsCheckbox" class="terms-checkbox">
+                    <span>
+                        I agree to the <a href="Terms&Conditions_Page.html" target="_blank">Terms and Conditions</a> and
+                        <a href="PrivacyPolicy.html" target="_blank">Privacy Policy</a>
+                    </span>
+                </label>
 
-                <button type="submit" class="create-btn" disabled>Create Account</button>
-
-                <div class="login-link">
-                    Already have an account? <a href="Log in page.html" id="loginLink">Log in</a>
-                </div>
+                <button type="submit" class="submit-btn" id="signupBtn">Create Account</button>
             </form>
-        </div>
 
-        <div class="image-section">
-            <img src="/images/AbstractImage2.jpg" alt="Abstract Image">
+            <div class="bottom-link-row">
+                Already have an account? <a href="Log in page.html">Log In</a>
+            </div>
+        </section>
+
+        <div class="art-pane" aria-hidden="true">
+            <img src="/images/AbstractImage2.jpg" alt="" class="art-img">
         </div>
-    </div>
+    </main>
 
     <script src="/js/api.js"></script>
     <script>
-        const username = document.getElementById('username');
-        const password = document.getElementById('password');
-        const confirmPassword = document.getElementById('confirmPassword');
-        const passwordEye = document.getElementById('passwordEye');
-        const confirmEye = document.getElementById('confirmEye');
-        const usernameError = document.getElementById('usernameError');
-        const passwordError = document.getElementById('passwordError');
-        const confirmError = document.getElementById('confirmError');
-        const signupForm = document.getElementById('signupForm');
-        const termsCheckbox = document.getElementById('terms');
-        const loginLink = document.getElementById('loginLink');
-        const pwRules = document.getElementById('pwRules');
-        const submitBtn = signupForm.querySelector('button[type="submit"]');
+        const form = document.getElementById('signupForm');
+        const usernameInput = document.getElementById('usernameInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const confirmPasswordInput = document.getElementById('confirmPasswordInput');
+        const termsCheckbox = document.getElementById('termsCheckbox');
+        const signupBtn = document.getElementById('signupBtn');
+        const errorBanner = document.getElementById('errorBanner');
 
-        // Username validation (letters, numbers, periods, underscores)
-        const usernameRegex = /^[a-zA-Z0-9._]{3,30}$/;
+        const eyeOpenSvg = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+        const eyeClosedSvg = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
 
-        // Password validation: 8-128 characters with a letter, a number, and a
-        // symbol. The server checks one UTF-16 unit at a time with char.IsLetter
-        // and char.IsDigit, so the same unit-by-unit test runs here. A character
-        // outside the Basic Multilingual Plane is two units, exactly as the
-        // server counts it.
-        const letterPattern = /^\p{L}$/u;
-        const digitPattern = /^\p{Nd}$/u;
-
-        function hasLetter(value) {
-            for (let i = 0; i < value.length; i++) {
-                if (letterPattern.test(value.charAt(i))) return true;
-            }
-            return false;
-        }
-
-        function hasDigit(value) {
-            for (let i = 0; i < value.length; i++) {
-                if (digitPattern.test(value.charAt(i))) return true;
-            }
-            return false;
-        }
-
-        function hasSymbol(value) {
-            for (let i = 0; i < value.length; i++) {
-                const unit = value.charAt(i);
-                if (!letterPattern.test(unit) && !digitPattern.test(unit)) return true;
-            }
-            return false;
-        }
-
-        function passwordMeetsPolicy(value) {
-            return value.length >= 8
-                && value.length <= 128
-                && hasLetter(value)
-                && hasDigit(value)
-                && hasSymbol(value);
-        }
-
-        function updatePasswordRules() {
-            const value = password.value;
-            const checks = {
-                length: value.length >= 8 && value.length <= 128,
-                letter: hasLetter(value),
-                number: hasDigit(value),
-                symbol: hasSymbol(value)
-            };
-            pwRules.querySelectorAll('[data-rule]').forEach(function (item) {
-                item.classList.toggle('ok', checks[item.dataset.rule] === true);
+        document.querySelectorAll('.toggle-pw-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetInput = document.getElementById(btn.dataset.target);
+                const svg = btn.querySelector('svg');
+                const isHidden = targetInput.type === 'password';
+                targetInput.type = isHidden ? 'text' : 'password';
+                svg.innerHTML = isHidden ? eyeOpenSvg : eyeClosedSvg;
+                btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
             });
+        });
+
+        function showError(msg) {
+            errorBanner.textContent = msg;
+            errorBanner.classList.add('show');
         }
 
-        function updateSignupState() {
-            const valid = usernameRegex.test(username.value.trim())
-                && passwordMeetsPolicy(password.value)
-                && confirmPassword.value !== ''
-                && confirmPassword.value === password.value
-                && termsCheckbox.checked;
-            submitBtn.disabled = !valid;
+        function clearSession() {
+            localStorage.removeItem('loggedInUsername');
+            localStorage.removeItem('username');
+            localStorage.removeItem('profileEmail');
+            localStorage.removeItem('profileName');
+            localStorage.removeItem('userName');
+            localStorage.removeItem('userCoins');
+            localStorage.setItem('onboardingCompleted', 'false');
         }
 
-        username.addEventListener('input', function() {
-            if (this.value.trim() && !usernameRegex.test(this.value.trim())) {
-                this.classList.add('error');
-                usernameError.classList.add('show');
-            } else {
-                this.classList.remove('error');
-                usernameError.classList.remove('show');
-            }
-            updateSignupState();
-        });
-
-        password.addEventListener('input', function() {
-            if (this.value && !passwordMeetsPolicy(this.value)) {
-                this.classList.add('error');
-                passwordError.classList.add('show');
-            } else {
-                this.classList.remove('error');
-                passwordError.classList.remove('show');
-            }
-
-            // Check if confirm password matches
-            if (confirmPassword.value) {
-                validateConfirmPassword();
-            }
-            updatePasswordRules();
-            updateSignupState();
-        });
-
-        confirmPassword.addEventListener('input', function () {
-            validateConfirmPassword();
-            updateSignupState();
-        });
-        termsCheckbox.addEventListener('change', updateSignupState);
-
-        function validateConfirmPassword() {
-            if (confirmPassword.value && confirmPassword.value !== password.value) {
-                confirmPassword.classList.add('error');
-                confirmError.classList.add('show');
-            } else {
-                confirmPassword.classList.remove('error');
-                confirmError.classList.remove('show');
-            }
+        function meetsPasswordPolicy(value) {
+            return value.length >= 8 && value.length <= 128
+                && /[A-Za-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value);
         }
 
-        // Password visibility toggle
-        passwordEye.addEventListener('click', function() {
-            if (password.type === 'password') {
-                password.type = 'text';
-                this.setAttribute('aria-label', 'Hide password');
-                this.setAttribute('aria-pressed', 'true');
-                this.innerHTML = `
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                `;
-            } else {
-                password.type = 'password';
-                this.setAttribute('aria-label', 'Show password');
-                this.setAttribute('aria-pressed', 'false');
-                this.innerHTML = `
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                        <line x1="1" y1="1" x2="23" y2="23"></line>
-                    </svg>
-                `;
-            }
-        });
-
-        confirmEye.addEventListener('click', function() {
-            if (confirmPassword.type === 'password') {
-                confirmPassword.type = 'text';
-                this.setAttribute('aria-label', 'Hide password');
-                this.setAttribute('aria-pressed', 'true');
-                this.innerHTML = `
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                `;
-            } else {
-                confirmPassword.type = 'password';
-                this.setAttribute('aria-label', 'Show password');
-                this.setAttribute('aria-pressed', 'false');
-                this.innerHTML = `
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                        <line x1="1" y1="1" x2="23" y2="23"></line>
-                    </svg>
-                `;
-            }
-        });
-
-        signupForm.addEventListener('submit', async function(e) {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            errorBanner.classList.remove('show');
 
-            // Validate all fields
-            const isUsernameValid = usernameRegex.test(username.value.trim());
-            const isPasswordValid = passwordMeetsPolicy(password.value);
-            const isConfirmValid = confirmPassword.value === password.value;
-            const isTermsChecked = termsCheckbox.checked;
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            const confirmPassword = confirmPasswordInput.value;
 
-            if (!isUsernameValid) {
-                username.classList.add('error');
-                usernameError.classList.add('show');
-                alert('Please enter a valid username (letters, numbers, periods, and underscores only)');
+            if (username.length < 3) {
+                showError('Username must be at least 3 characters.');
+                return;
+            }
+            if (!meetsPasswordPolicy(password)) {
+                showError('Password must be 8-128 characters and include a letter, a number, and a symbol.');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showError('Passwords do not match.');
+                return;
+            }
+            if (!termsCheckbox.checked) {
+                showError('Please agree to the Terms and Conditions and Privacy Policy.');
                 return;
             }
 
-            if (!isPasswordValid) {
-                password.classList.add('error');
-                passwordError.classList.add('show');
-                alert('Password must be at least 8 characters and contain letters, numbers, and special characters');
-                return;
-            }
-
-            if (!isConfirmValid) {
-                confirmPassword.classList.add('error');
-                confirmError.classList.add('show');
-                alert('Passwords do not match');
-                return;
-            }
-
-            if (!isTermsChecked) {
-                alert('Please agree to the Terms and Conditions and Privacy Policy');
-                return;
-            }
-
-            const submit = signupForm.querySelector('button[type="submit"]');
-            submit.disabled = true;
+            signupBtn.disabled = true;
+            signupBtn.textContent = 'Creating Account...';
 
             try {
-                // The server creates the account, hashes the password, and signs
-                // the player in, so they can go straight to onboarding.
-                const payload = await JM.signup(username.value.trim(), password.value);
-
+                const payload = await JM.signup(username, password);
+                clearSession();
                 localStorage.setItem('loggedInUsername', payload.user.username);
-                localStorage.removeItem('loggedInPassword');
-
+                localStorage.setItem('username', payload.user.username);
                 window.location.href = 'Onboard.html';
             } catch (err) {
-                if (err.status === 409 || /username/i.test(err.message)) {
-                    username.classList.add('error');
-                    usernameError.textContent = err.message;
-                    usernameError.classList.add('show');
-                } else {
-                    alert(err.message);
-                }
-            } finally {
-                updateSignupState();
+                const rejected = err && (err.status === 400 || err.status === 409);
+                showError(rejected ? err.message : 'Could not reach the server. Please try again.');
+                signupBtn.disabled = false;
+                signupBtn.textContent = 'Create Account';
             }
-        });
-
-        updatePasswordRules();
-        updateSignupState();
-
-        window.addEventListener('load', function () {
-            setTimeout(updateSignupState, 300);
-        });
-
-            loginLink.addEventListener('click', function(e) {
-            e.preventDefault();
-            window.location.href = 'Log in page.html';
         });
     </script>
 </body>
