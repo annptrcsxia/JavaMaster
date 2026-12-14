@@ -228,6 +228,29 @@
       color: #e9b48f;
     }
 
+    .joined-title {
+      margin-top: calc(26 * var(--u));
+      font-size: calc(18 * var(--u));
+      color: var(--muted);
+    }
+
+    .joined {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(8 * var(--u));
+      max-height: calc(96 * var(--u));
+      overflow-y: auto;
+      margin-top: calc(10 * var(--u));
+    }
+
+    .joined span {
+      padding: calc(6 * var(--u)) calc(14 * var(--u));
+      font-size: calc(16 * var(--u));
+      background: #2a1f1b;
+      border: 1px solid #4a392f;
+      border-radius: 999px;
+    }
+
     /* ===== Phones ===== */
     @media (max-width: 900px) {
       :root { --u: calc(100vw / 940); }
@@ -258,6 +281,9 @@
       <p class="chip" id="quizInfo">Loading quiz…</p>
 
       <div class="code" id="codeRow" role="img"></div>
+
+      <p class="joined-title" id="joinedCount">0 students joined</p>
+      <div class="joined" id="joined"></div>
 
       <div class="actions">
         <button type="button" class="btn copy" id="startBtn" disabled>Start Quiz</button>
@@ -301,7 +327,27 @@
       startBtn.disabled = quiz.status === 'fin';
       if (startBtn.disabled) message.textContent = 'This quiz has already finished.';
     }
-    init();
+
+    // The teacher sees who joined while the code is on screen.
+    async function pollPlayers() {
+      if (!quiz) return;
+      try {
+        const list = await JM.quizPlayers(qid);
+        document.getElementById('joinedCount').textContent =
+          list.length + (list.length === 1 ? ' student joined' : ' students joined');
+        document.getElementById('joined').replaceChildren(...list.map(p => {
+          const s = document.createElement('span');
+          s.textContent = p.name;
+          return s;
+        }));
+      } catch (e) {}
+    }
+
+    init().then(() => {
+      if (!quiz) return;
+      pollPlayers();
+      setInterval(pollPlayers, 2000);
+    });
 
     // Start Quiz opens the monitor page (both files are in the same folder)
     startBtn.addEventListener('click', async () => {

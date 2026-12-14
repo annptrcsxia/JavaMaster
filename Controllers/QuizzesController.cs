@@ -28,6 +28,7 @@ public class QuizzesController : ControllerBase
     public record ScheduleRequest(DateTime ScheduledAt);
     public record StatusRequest(string? Status);
     public record ArchiveRequest(bool Archived);
+    public record QuestionRequest(int Index);
 
     // Students may read nothing here, and may not change a quiz. The static
     // teacher pages are still reachable, but every API call is checked.
@@ -212,6 +213,121 @@ public class QuizzesController : ControllerBase
         await _db.SaveChangesAsync();
 
         return Ok(new { id = quiz.Id, isArchived = quiz.IsArchived });
+    }
+
+    // ---------- Live room ----------
+
+    // Teacher starts one item. Resets the timer and hides the answer.
+    [HttpPost("{id:int}/question")]
+    public async Task<IActionResult> StartQuestion(int id, [FromBody] QuestionRequest req)
+    {
+        var user = await _me.GetAsync();
+        if (!IsTeacher(user)) return Forbidden();
+
+        var quiz = await _db.Quizzes.Include(q => q.Items)
+            .FirstOrDefaultAsync(q => q.Id == id && q.OwnerUserId == user.Id);
+        if (quiz == null) return NotFound(new { error = "Quiz not found." });
+        if (quiz.Status == "fin") return BadRequest(new { error = "This quiz is already finished." });
+
+        var item = quiz.Items.FirstOrDefault(i => i.Position == req.Index);
+        if (item == null || !QuizLive.IsLive(item.Type))
+            return BadRequest(new { error = "This item cannot be played live." });
+
+        quiz.Status = "live";
+        quiz.CurrentIndex = req.Index;
+        quiz.QuestionStartedAt = DateTime.UtcNow;
+        quiz.Revealed = false;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { index = quiz.CurrentIndex });
+    }
+
+    [HttpPost("{id:int}/reveal")]
+    public async Task<IActionResult> Reveal(int id)
+    {
+        var user = await _me.GetAsync();
+        if (!IsTeacher(user)) return Forbidden();
+
+        var quiz = await _db.Quizzes.FirstOrDefaultAsync(q => q.Id == id && q.OwnerUserId == user.Id);
+        if (quiz == null) return NotFound(new { error = "Quiz not found." });
+
+        quiz.Revealed = true;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { revealed = true });
+    }
+
+    // Teacher monitor polls this every second.
+    [HttpGet("{id:int}/live")]
+    public async Task<IActionResult> Live(int id)
+    {
+        var user = await _me.GetAsync();
+        if (!IsTeacher(user)) return Forbidden();
+
+        var quiz = await _db.Quizzes.FirstOrDefaultAsync(q => q.Id == id && q.OwnerUserId == user.Id);
+        if (quiz == null) return NotFound(new { error = "Quiz not found." });
+
+        var players = await _db.QuizPlayers.Where(p => p.QuizId == id).ToListAsync();
+
+        var counts = new List<int>();
+        var answered = 0;
+        if (quiz.CurrentIndex >= 0)
+        {
+            var item = await _db.QuizItems
+                .FirstOrDefaultAsync(i => i.QuizId == id && i.Position == quiz.CurrentIndex);
+            if (item != null && QuizLive.IsLive(item.Type))
+            {
+                var rows = await _db.QuizAnswers
+                    .Where(a => a.QuizId == id && a.ItemPosition == quiz.CurrentIndex)
+                    .Select(a => new { a.Choice, a.IsCorrect })
+                    .ToListAsync();
+                answered = rows.Count;
+                if (QuizLive.IsChoice(item.Type))
+                {
+                    var options = QuizLive.Read(item).Options;
+                    counts = options.Select((_, n) => rows.Count(r => r.Choice == n)).ToList();
+                }
+                else
+                {
+                    // [correct, incorrect]
+                    counts = new List<int> { rows.Count(r => r.IsCorrect), rows.Count(r => !r.IsCorrect) };
+                }
+            }
+        }
+
+        var board = players
+            .OrderByDescending(p => p.Score).ThenBy(p => p.JoinedAt)
+            .Take(5)
+            .Select(p => new { name = p.Name, score = p.Score })
+            .ToList();
+
+        return Ok(new
+        {
+            index = quiz.CurrentIndex,
+            revealed = quiz.Revealed,
+            players = players.Count,
+            answered,
+            counts,
+            board
+        });
+    }
+
+    [HttpGet("{id:int}/players")]
+    public async Task<IActionResult> Players(int id)
+    {
+        var user = await _me.GetAsync();
+        if (!IsTeacher(user)) return Forbidden();
+
+        var owns = await _db.Quizzes.AnyAsync(q => q.Id == id && q.OwnerUserId == user.Id);
+        if (!owns) return NotFound(new { error = "Quiz not found." });
+
+        var rows = await _db.QuizPlayers
+            .Where(p => p.QuizId == id)
+            .OrderBy(p => p.JoinedAt)
+            .Select(p => new { id = p.Id, name = p.Name })
+            .ToListAsync();
+
+        return Ok(rows);
     }
 
     // ---------- Output ----------

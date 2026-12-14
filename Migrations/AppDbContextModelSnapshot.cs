@@ -573,6 +573,9 @@ namespace JavaMaster.Api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("CurrentIndex")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("FinishedAt")
                         .HasColumnType("datetime2");
 
@@ -586,6 +589,12 @@ namespace JavaMaster.Api.Migrations
 
                     b.Property<int>("OwnerUserId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("QuestionStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Revealed")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("ScheduledAt")
                         .HasColumnType("datetime2");
@@ -611,6 +620,48 @@ namespace JavaMaster.Api.Migrations
                     b.HasIndex("OwnerUserId");
 
                     b.ToTable("Quizzes");
+                });
+
+            modelBuilder.Entity("JavaMaster.Api.Entities.QuizAnswer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AnswerJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("AnsweredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Choice")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ItemPosition")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuizId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId", "ItemPosition")
+                        .IsUnique();
+
+                    b.HasIndex("QuizId", "ItemPosition");
+
+                    b.ToTable("QuizAnswers");
                 });
 
             modelBuilder.Entity("JavaMaster.Api.Entities.QuizItem", b =>
@@ -650,6 +701,36 @@ namespace JavaMaster.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("QuizItems");
+                });
+
+            modelBuilder.Entity("JavaMaster.Api.Entities.QuizPlayer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("QuizId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuizId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("QuizPlayers");
                 });
 
             modelBuilder.Entity("JavaMaster.Api.Entities.Rank", b =>
@@ -1070,6 +1151,17 @@ namespace JavaMaster.Api.Migrations
                 {
                     b.HasOne("JavaMaster.Api.Entities.Quiz", "Quiz")
                         .WithMany("Items")
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Quiz");
+                });
+
+            modelBuilder.Entity("JavaMaster.Api.Entities.QuizPlayer", b =>
+                {
+                    b.HasOne("JavaMaster.Api.Entities.Quiz", "Quiz")
+                        .WithMany()
                         .HasForeignKey("QuizId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

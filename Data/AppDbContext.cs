@@ -29,6 +29,8 @@ public class AppDbContext : DbContext
     public DbSet<ErrorRule> ErrorRules => Set<ErrorRule>();
     public DbSet<Quiz> Quizzes => Set<Quiz>();
     public DbSet<QuizItem> QuizItems => Set<QuizItem>();
+    public DbSet<QuizPlayer> QuizPlayers => Set<QuizPlayer>();
+    public DbSet<QuizAnswer> QuizAnswers => Set<QuizAnswer>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -179,6 +181,20 @@ public class AppDbContext : DbContext
             e.Property(i => i.Type).HasMaxLength(30);
             e.Property(i => i.Question).HasMaxLength(GameRules.DeckQuestionMaxLength);
             e.HasIndex(i => new { i.QuizId, i.Position }).IsUnique();
+        });
+
+        b.Entity<QuizPlayer>(e =>
+        {
+            e.Property(p => p.Name).HasMaxLength(30);
+            e.HasIndex(p => new { p.QuizId, p.Name }).IsUnique();
+        });
+
+        b.Entity<QuizAnswer>(e =>
+        {
+            // One answer per player per question, and a covered read for the
+            // monitor's live tallies.
+            e.HasIndex(a => new { a.PlayerId, a.ItemPosition }).IsUnique();
+            e.HasIndex(a => new { a.QuizId, a.ItemPosition });
         });
     }
 }

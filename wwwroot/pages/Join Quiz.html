@@ -191,6 +191,34 @@
         0 calc(16 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, .35);
     }
 
+    .name-box {
+      position: absolute;
+      left: calc(153 * var(--u));
+      top: calc(662 * var(--u));
+      width: calc(660 * var(--u));
+      height: calc(80 * var(--u));
+      padding: 0 calc(26 * var(--u));
+      border: calc(4 * var(--u)) solid transparent;
+      border-radius: calc(20 * var(--u));
+      background: var(--cream);
+      box-shadow: 0 calc(8 * var(--u)) 0 var(--cream-edge);
+      color: #3a2418;
+      font: 600 calc(32 * var(--u)) 'Inter', sans-serif;
+      outline: none;
+    }
+
+    .name-box::placeholder { color: #8a7a6b; }
+    .name-box:focus { background: #fff8ee; border-color: #e0632f; }
+
+    @media (max-width: 900px) {
+      .name-box {
+        position: static;
+        width: 100%;
+        height: calc(110 * var(--u));
+        font-size: calc(36 * var(--u));
+      }
+    }
+
     .code.shake {
       animation: shake .4s;
     }
@@ -208,7 +236,7 @@
     .join {
       position: absolute;
       left: calc(155 * var(--u));
-      top: calc(672 * var(--u));
+      top: calc(790 * var(--u));
       width: calc(228 * var(--u));
       height: calc(76 * var(--u));
       border: 0;
@@ -238,36 +266,11 @@
     .msg {
       position: absolute;
       left: calc(155 * var(--u));
-      top: calc(790 * var(--u));
+      top: calc(910 * var(--u));
       width: calc(760 * var(--u));
       font-size: calc(21 * var(--u));
       line-height: 1.35;
       color: #e9b48f;
-    }
-
-    /* ==========================================================
-       Back to the Lobby
-       ========================================================== */
-    .back {
-      position: absolute;
-      left: calc(155 * var(--u));
-      top: calc(862 * var(--u));
-      font-size: calc(20 * var(--u));
-      font-weight: 500;
-      color: var(--muted);
-      text-decoration: none;
-      transition: color .15s;
-    }
-
-    .back:hover {
-      color: #f3e6d6;
-      text-decoration: underline;
-    }
-
-    .back:focus-visible {
-      outline: 3px solid #f1c27d;
-      outline-offset: 3px;
-      border-radius: calc(6 * var(--u));
     }
 
     /* ==========================================================
@@ -297,8 +300,7 @@
       .sub,
       .code,
       .join,
-      .msg,
-      .back {
+      .msg{
         position: static;
         width: auto;
       }
@@ -327,10 +329,6 @@
         font-size: calc(26 * var(--u));
       }
 
-      .back {
-        font-size: calc(25 * var(--u));
-      }
-
       .user {
         font-size: calc(26 * var(--u));
       }
@@ -350,14 +348,42 @@
         transition: none;
       }
 
-      .back {
-        transition: none;
+      .intro {
+        display: none;
       }
+
+      .page {
+        animation: none;
+      }
+    }
+
+    /* Fade intro: a dark cover that fades out when the page loads */
+    .intro {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #120d0b;
+      pointer-events: none;
+      animation: intro-fade 0.9s ease 0.15s forwards;
+    }
+
+    @keyframes intro-fade {
+      from { opacity: 1; visibility: visible; }
+      to   { opacity: 0; visibility: hidden; }
+    }
+
+    .page {
+      animation: page-rise 1s ease 0.15s both;
+    }
+
+    @keyframes page-rise {
+      from { transform: translateY(calc(14 * var(--u))); }
+      to   { transform: translateY(0); }
     }
   </style>
 </head>
-
 <body>
+  <div class="intro" aria-hidden="true"></div>
   <div class="bg" aria-hidden="true"></div>
 
   <main class="page">
@@ -383,9 +409,10 @@
       <input class="code-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 6 of 6">
     </div>
 
+    <input class="name-box" id="nameBox" maxlength="30" autocomplete="off" placeholder="Your name" aria-label="Your name">
     <button type="button" class="join" id="joinBtn">Join class quiz</button>
     <p class="msg" id="joinMsg" role="status" aria-live="polite"></p>
-    <a class="back" href="/pages/Lobby.html">Back to Lobby</a>
+
   </main>
 
   <script src="/js/api.js"></script>
@@ -438,10 +465,7 @@
     });
 
     // ---------- Joining ----------
-    async function join() {
-      const btn = document.getElementById('joinBtn');
-      if (btn.disabled) return;   // a lookup is already running
-
+    function join() {
       const code = getCode();
 
       if (code.length < 6) {
@@ -455,39 +479,41 @@
         return;
       }
 
-      btn.disabled = true;
-      msg.textContent = 'Looking up the quiz...';
-
-      try {
-        const deck = await JM.deckByCode(code);
-        msg.textContent = 'Opening quiz...';
-        window.location.href = '/pages/Loading-screen.html?to=study&id=' + encodeURIComponent(deck.id);
-      } catch (e) {
-        msg.textContent = e.status === 404
-          ? 'No public quiz matches that class code.'
-          : (e.message || 'Could not open that quiz. Try again.');
-        row.classList.remove('shake');
-        void row.offsetWidth;
-        row.classList.add('shake');
-      } finally {
-        btn.disabled = false;
-      }
+      joinWithCode(code);
     }
+
+    async function joinWithCode(code) {
+      const nameBox = document.getElementById('nameBox');
+      const name = nameBox.value.trim();
+      if (!name) {
+        msg.textContent = 'Type your name.';
+        nameBox.focus();
+        return;
+      }
+
+      const btn = document.getElementById('joinBtn');
+      btn.disabled = true;
+      try {
+        const r = await JM.joinQuiz(code, name);
+        sessionStorage.setItem('quizPlayer', JSON.stringify({ playerId: r.playerId, name: name, quizName: r.quizName }));
+        location.href = '/pages/Quiz-play.html';
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+      btn.disabled = false;
+    }
+
+    document.getElementById('nameBox').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
 
     document.getElementById('joinBtn').addEventListener('click', join);
 
-    // ---------- Username and avatar (from the account) ----------
-    (async function loadPlayer() {
-      try {
-        const me = await JM.me();
-        document.getElementById('userName').textContent =
-          '@' + (me.fullName || 'User01');
-        document.getElementById('userAvatar').src =
-          me.avatar || '/avatars/Avatar 1.png';
-      } catch (e) {
-        console.error('Could not load the player', e);
-      }
-    })();
+    // ---------- Username and avatar (same keys as the other pages) ----------
+    try {
+      document.getElementById('userName').textContent =
+        '@' + (localStorage.getItem('loggedInUsername') || 'User01');
+      document.getElementById('userAvatar').src =
+        localStorage.getItem('profileAvatar') || '/avatars/Avatar 1.png';
+    } catch (e) {}
 
     boxes[0].focus();
   </script>

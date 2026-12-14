@@ -90,7 +90,18 @@ const JM = {
     updateQuiz:    (id, quiz)        => api('/quizzes/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(quiz) }),
     scheduleQuiz:  (id, scheduledAt) => api('/quizzes/' + encodeURIComponent(id) + '/schedule', { method: 'POST', body: JSON.stringify({ scheduledAt }) }),
     setQuizStatus: (id, status)      => api('/quizzes/' + encodeURIComponent(id) + '/status', { method: 'POST', body: JSON.stringify({ status }) }),
-    archiveQuiz:   (id, archived)    => api('/quizzes/' + encodeURIComponent(id) + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) })
+    archiveQuiz:   (id, archived)    => api('/quizzes/' + encodeURIComponent(id) + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) }),
+    quizPlayers:   (id)              => api('/quizzes/' + encodeURIComponent(id) + '/players'),
+    quizLive:      (id)              => api('/quizzes/' + encodeURIComponent(id) + '/live'),
+    startQuizQuestion:  (id, index)  => api('/quizzes/' + encodeURIComponent(id) + '/question', { method: 'POST', body: JSON.stringify({ index }) }),
+    revealQuizQuestion: (id)         => api('/quizzes/' + encodeURIComponent(id) + '/reveal', { method: 'POST' }),
+
+    // Live quiz play (student)
+    joinQuiz:      (code, name)      => api('/play/join', { method: 'POST', body: JSON.stringify({ code, name }) }),
+    playState:     (playerId)        => api('/play/' + encodeURIComponent(playerId) + '/state'),
+    answerQuiz:    (playerId, index, choice, answer) =>
+        api('/play/' + encodeURIComponent(playerId) + '/answer',
+            { method: 'POST', body: JSON.stringify({ index, choice: choice || 0, answer }) })
 };
 
 /*
