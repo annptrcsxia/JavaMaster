@@ -26,7 +26,7 @@ public class DecksController : ControllerBase
     public record ArchiveRequest(bool Archived);
     public record CompleteRequest(int RunId);
 
-    internal sealed class ValidationError : Exception
+    private sealed class ValidationError : Exception
     {
         public ValidationError(string message) : base(message) { }
     }
@@ -448,7 +448,7 @@ public class DecksController : ControllerBase
         return (name, share, cards);
     }
 
-    internal static DeckCard BuildCard(JsonElement el, int index)
+    private static DeckCard BuildCard(JsonElement el, int index)
     {
         var label = $"Card {index + 1}: ";
         if (el.ValueKind != JsonValueKind.Object)

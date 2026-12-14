@@ -895,9 +895,22 @@ body {
 }
 
 .assurance-icon {
-  width: 34px;
-  height: 34px;
   object-fit: contain;
+}
+
+.assurance-icon-curriculum {
+  width: 49px;
+  height: 49px;
+}
+
+.assurance-icon-privacy {
+  width: 32px;
+  height: 32px;
+}
+
+.assurance-icon-support {
+  width: 36px;
+  height: 36px;
 }
 
 .assurance-tag {

@@ -6,14 +6,14 @@
     <title>Java Master - Notifications</title>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <link rel="icon" href="/logo/java-master-logo.png" type="image/png">
+    <link rel="icon" href="/logo/java-master-logo" type="image/png">
     <link rel="stylesheet" href="/css/Dashboard-navbar-style.css">
     
     <style>
         body {
-            background-color: #1E1C1B;
+            background-color: #1b1816;
             font-family: 'Bricolage Grotesque', sans-serif;
-            color: #F5EFEA;
+            color: #ffffff;
             margin: 0;
             padding: 0;
         }
@@ -40,7 +40,7 @@
         .notifications-header h1 {
             font-size: 38px;
             font-weight: 700;
-            color: #F6EFE8;
+            color: #ffffff;
             margin: 0;
         }
 
@@ -51,9 +51,9 @@
         }
 
         .action-secondary-btn {
-            background: #2B231F;
-            color: #EADFD3;
-            border: 1px solid #5C493D;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
             padding: 10px 18px;
             border-radius: 10px;
             cursor: pointer;
@@ -64,15 +64,14 @@
         }
 
         .action-secondary-btn:hover {
-            background: #3A302A;
-            border-color: #8F431B;
+            background: rgba(255, 255, 255, 0.16);
             transform: translateY(-1px);
         }
 
         .clear-all-btn {
-            background: #8F431B;
-            color: #FFFFFF;
-            border: 1px solid #C2622D;
+            background: #522546;
+            color: #ffffff;
+            border: 1px solid #825375;
             padding: 10px 18px;
             border-radius: 10px;
             cursor: pointer;
@@ -83,7 +82,7 @@
         }
 
         .clear-all-btn:hover {
-            background: #C2622D;
+            background: #6a2f5a;
             transform: translateY(-1px);
         }
 
@@ -92,14 +91,14 @@
             display: flex;
             gap: 10px;
             margin-bottom: 24px;
-            border-bottom: 1px solid rgba(185, 168, 153, 0.16);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             padding-bottom: 12px;
         }
 
         .filter-tab {
             background: transparent;
-            border: 1px solid transparent;
-            color: #B9A899;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 15px;
             font-weight: 600;
@@ -110,18 +109,17 @@
         }
 
         .filter-tab:hover {
-            color: #F6EFE8;
-            background: rgba(143, 67, 27, 0.22);
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
         }
 
         .filter-tab.active {
-            background: #8F431B;
-            border-color: #C2622D;
-            color: #FFFFFF;
+            background: #522546;
+            color: #ffffff;
         }
 
         .filter-count {
-            background: rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.2);
             padding: 2px 8px;
             border-radius: 10px;
             font-size: 12px;
@@ -129,7 +127,7 @@
         }
 
         .filter-tab.active .filter-count {
-            background: rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.3);
         }
 
         /* Card interactive elements */
@@ -137,14 +135,14 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            margin-top: 12px;
+            margin-top: 10px;
         }
 
         .notif-cta-btn {
-            background: #8F431B;
-            color: #FFFFFF;
-            border: 1px solid rgba(194, 98, 45, 0.7);
-            padding: 7px 14px;
+            background: #522546;
+            color: white;
+            border: none;
+            padding: 6px 14px;
             border-radius: 8px;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 13px;
@@ -158,15 +156,15 @@
         }
 
         .notif-cta-btn:hover {
-            background: #C2622D;
+            background: #733462;
         }
 
         .card-dismiss-btn {
             background: none;
             border: none;
-            color: #B9A899;
+            color: #8b7a99;
             cursor: pointer;
-            font-size: 20px;
+            font-size: 18px;
             padding: 4px 8px;
             border-radius: 6px;
             transition: all 0.2s;
@@ -174,8 +172,8 @@
         }
 
         .card-dismiss-btn:hover {
-            background: rgba(194, 98, 45, 0.16);
-            color: #E07A5F;
+            background: rgba(0, 0, 0, 0.06);
+            color: #d63031;
         }
 
         .notifications-container {
@@ -183,56 +181,45 @@
         }
 
         .notification-card {
-            background: linear-gradient(155deg, #2B231F 0%, #221C19 100%);
-            border: 1px solid #483A33;
-            border-radius: 18px;
-            padding: 22px 26px;
-            margin-bottom: 14px;
+            background: linear-gradient(135deg, #f5f0f8 0%, #ebe4f0 100%);
+            border-radius: 16px;
+            padding: 24px 28px;
+            margin-bottom: 16px;
             display: flex;
             align-items: center;
             gap: 20px;
-            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
             position: relative;
-            cursor: pointer;
-        }
-
-        .notification-card.unread {
-            border-color: #65503F;
-            border-left: 4px solid #C2622D;
-            padding-left: 34px;
         }
 
         .notification-card:hover {
             transform: translateY(-2px);
-            border-color: #8F431B;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
         }
 
         .notification-card.unread::before {
             content: '';
             position: absolute;
-            left: 14px;
+            left: 12px;
             top: 50%;
             transform: translateY(-50%);
             width: 8px;
             height: 8px;
-            background: #C2622D;
+            background: #ff4444;
             border-radius: 50%;
         }
 
         .notification-icon {
-            width: 56px;
-            height: 56px;
+            width: 60px;
+            height: 60px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 28px;
+            font-size: 32px;
             flex-shrink: 0;
-            background: rgba(143, 67, 27, 0.24);
-            border: 1px solid rgba(194, 98, 45, 0.35);
-            color: #EADFD3;
+            background: rgba(255, 255, 255, 0.6);
         }
 
         .notification-content {
@@ -241,15 +228,15 @@
 
         .notification-content p {
             margin: 0;
-            font-size: 17px;
+            font-size: 18px;
             font-weight: 500;
-            color: #F1E6DA;
+            color: #554c4c;
             line-height: 1.5;
         }
 
         .notification-time {
-            font-size: 13.5px;
-            color: #B9A899;
+            font-size: 14px;
+            color: #8b7a99;
             margin-top: 6px;
         }
         
@@ -260,35 +247,23 @@
         .empty-state {
             text-align: center;
             padding: 60px 20px;
-            color: #F1E6DA;
-            background: linear-gradient(155deg, #2B231F 0%, #221C19 100%);
-            border: 1px solid #483A33;
-            border-radius: 20px;
+            color: #ffffff;
         }
 
         .empty-state-icon {
-            width: 68px;
-            height: 68px;
-            margin: 0 auto 18px;
-            border-radius: 50%;
-            background: rgba(143, 67, 27, 0.24);
-            border: 1px solid rgba(194, 98, 45, 0.38);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #E89B6C;
+            font-size: 64px;
+            margin-bottom: 16px;
         }
 
         .empty-state h2 {
             font-size: 24px;
             font-weight: 600;
-            color: #F6EFE8;
             margin-bottom: 8px;
         }
 
         .empty-state p {
             font-size: 16px;
-            color: #B9A899;
+            color: rgba(255, 255, 255, 0.7);
         }
 
         /* Notification Badge Styles */
@@ -302,9 +277,9 @@
             right: 8px;
             width: 12px;
             height: 12px;
-            background-color: #C2622D;
+            background-color: #ff4444;
             border-radius: 50%;
-            border: 2px solid #1E1C1B;
+            border: 2px solid #4a2d5c;
             animation: pulse 2s infinite;
         }
 
@@ -345,14 +320,14 @@
             }
 
             .notification-card {
-                padding: 18px;
+                padding: 20px;
                 gap: 16px;
             }
 
             .notification-icon {
-                width: 48px;
-                height: 48px;
-                font-size: 24px;
+                width: 50px;
+                height: 50px;
+                font-size: 28px;
             }
 
             .notification-content p {
@@ -368,12 +343,10 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(12, 10, 9, 0.75);
-            backdrop-filter: blur(4px);
+            background: rgba(0, 0, 0, 0.7);
             z-index: 1000;
             justify-content: center;
             align-items: center;
-            padding: 20px;
         }
 
         .clear-all-modal.active {
@@ -381,64 +354,63 @@
         }
 
         .clear-all-modal-content {
-            background: linear-gradient(155deg, #2B231F 0%, #211B18 100%);
-            border: 2px solid #65503F;
-            border-radius: 24px;
-            padding: 36px 40px;
-            width: 440px;
-            max-width: 100%;
+            background: #e8e4f0;
+            border-radius: 30px;
+            padding: 40px 50px;
+            width: 450px;
+            max-width: 90%;
             text-align: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
         }
 
         .clear-all-modal-title {
-            font-size: 26px;
+            font-size: 32px;
             font-weight: 700;
-            color: #F6EFE8;
-            margin-bottom: 14px;
+            color: #4a4742;
+            margin-bottom: 20px;
         }
 
         .clear-all-modal-message {
-            font-size: 16px;
-            color: #B9A899;
-            margin-bottom: 28px;
+            font-size: 18px;
+            color: #76726c;
+            margin-bottom: 35px;
             line-height: 1.5;
         }
 
         .clear-all-modal-buttons {
             display: flex;
-            gap: 14px;
+            gap: 15px;
             justify-content: center;
         }
 
         .clear-all-btn-modal {
             font-family: 'Bricolage Grotesque', sans-serif;
-            font-size: 16px;
+            font-size: 20px;
             font-weight: 600;
-            padding: 12px 28px;
-            border-radius: 14px;
+            padding: 14px 40px;
+            border-radius: 15px;
             cursor: pointer;
-            transition: all 0.25s;
+            transition: all 0.3s;
             border: none;
         }
 
         .clear-all-cancel {
-            background: #3A302A;
-            color: #EADFD3;
-            border: 1px solid #65503F;
+            background: white;
+            color: #522546;
+            border: 3px solid #522546;
         }
 
         .clear-all-cancel:hover {
-            background: #483A33;
+            background: #f5f0f5;
         }
 
         .clear-all-confirm {
-            background: #C2622D;
-            color: #FFFFFF;
+            background: #522546;
+            color: white;
         }
 
         .clear-all-confirm:hover {
-            background: #D2703A;
+            background: #6a2f5a;
         }
 
         @media (max-width: 768px) {
@@ -586,31 +558,12 @@
         </div>
     </div>
 
+    <script src="/js/session.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/notification-manager.js"></script>
-    <script src="/js/logout-modal.js"></script>
+    <script src="/js/profile-dropdown.js"></script>
     <script src="/js/study-modal.js"></script>
     <script>
-
-        // Dropdown functionality
-        const profileButton = document.getElementById('profileButton');
-        const dropdownMenu = document.getElementById('dropdownMenu');
-        const dropdownIcon = profileButton.querySelector('.dropdown-icon');
-
-        // Toggle dropdown on button click
-        profileButton.addEventListener('click', function(e) {
-            e.stopPropagation();
-            dropdownMenu.classList.toggle('active');
-            dropdownIcon.classList.toggle('rotated');
-        });
-
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.profile-button') && !e.target.closest('.dropdown-menu')) {
-                dropdownMenu.classList.remove('active');
-                dropdownIcon.classList.remove('rotated');
-            }
-        });
 
         let currentFilter = 'all';
         let cachedNotifications = [];
@@ -655,12 +608,7 @@
             if (filtered.length === 0) {
                 container.innerHTML = `
                     <div class="empty-state">
-                        <div class="empty-state-icon" aria-hidden="true">
-                            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                            </svg>
-                        </div>
+                        <div class="empty-state-icon">🔔</div>
                         <h2>No notifications found</h2>
                         <p>${currentFilter === 'unread' ? 'You have caught up with all your notifications!' : 'When you receive alerts or rewards, they will appear here.'}</p>
                     </div>
@@ -671,11 +619,11 @@
             container.innerHTML = filtered.map(notif => {
                 let actionBtnHtml = '';
                 if (notif.type === 'challenge') {
-                    actionBtnHtml = `<a href="Daily Challenges.html" class="notif-cta-btn">Start Challenge &rarr;</a>`;
+                    actionBtnHtml = `<a href="Daily Challenges.html" class="notif-cta-btn">🎯 Start Challenge</a>`;
                 } else if (notif.type === 'coins' || notif.type === 'hearts' || notif.type === 'hint') {
-                    actionBtnHtml = `<a href="Shop.html" class="notif-cta-btn">Visit Shop &rarr;</a>`;
+                    actionBtnHtml = `<a href="Shop.html" class="notif-cta-btn">🛒 Visit Shop</a>`;
                 } else if (notif.type === 'streak') {
-                    actionBtnHtml = `<a href="Learn.html" class="notif-cta-btn">Keep Learning &rarr;</a>`;
+                    actionBtnHtml = `<a href="Learn.html" class="notif-cta-btn">📚 Keep Learning</a>`;
                 }
 
                 return `

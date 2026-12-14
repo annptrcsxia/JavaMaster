@@ -112,6 +112,106 @@
             color: #24201c;
         }
 
+        .pw-checklist {
+            list-style: none;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 7px;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            margin-bottom: 0;
+            transition: max-height 0.3s ease, opacity 0.3s ease, margin-bottom 0.3s ease;
+        }
+
+        .pw-checklist.show {
+            max-height: 220px;
+            opacity: 1;
+            margin-bottom: 16px;
+        }
+
+        .pw-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+            color: #8f8a85;
+            transition: color 0.2s;
+        }
+
+        .pw-icon {
+            position: relative;
+            width: 16px;
+            height: 16px;
+            min-width: 16px;
+            border-radius: 50%;
+            border: 2px solid #6b6661;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .pw-icon::before {
+            content: '\2715';
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 700;
+            color: #ffffff;
+            opacity: 0;
+            transform: scale(0);
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .pw-checklist.touched .pw-item:not(.met) {
+            color: #f87171;
+        }
+
+        .pw-checklist.touched .pw-item:not(.met) .pw-icon {
+            background: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .pw-checklist.touched .pw-item:not(.met) .pw-icon::before {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .pw-icon::after {
+            content: '';
+            width: 4px;
+            height: 8px;
+            border: solid #ffffff;
+            border-width: 0 2px 2px 0;
+            margin-top: -2px;
+            transform: rotate(45deg) scale(0);
+            transition: transform 0.2s ease 0.05s;
+        }
+
+        .pw-item.met {
+            color: #4ade80;
+        }
+
+        .pw-item.met .pw-icon {
+            background: #22c55e;
+            border-color: #22c55e;
+            animation: pw-pop 0.35s ease;
+        }
+
+        .pw-item.met .pw-icon::after {
+            transform: rotate(45deg) scale(1);
+        }
+
+        @keyframes pw-pop {
+            0% { transform: scale(0.6); }
+            60% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+
         .terms-row {
             display: flex;
             align-items: flex-start;
@@ -203,8 +303,12 @@
         }
 
         .submit-btn:disabled {
-            opacity: 0.7;
+            opacity: 0.45;
             cursor: not-allowed;
+        }
+
+        .submit-btn:disabled:hover {
+            background: #bf5a22;
         }
 
         .bottom-link-row {
@@ -297,6 +401,7 @@
                         </button>
                     </div>
                 </div>
+                
 
                 <div class="field-group">
                     <div class="input-wrap">
@@ -318,7 +423,14 @@
                         </button>
                     </div>
                 </div>
-
+                <ul class="pw-checklist" id="pwChecklist">
+                        <li class="pw-item" data-rule="len"><span class="pw-icon"></span>At least 8 characters</li>
+                        <li class="pw-item" data-rule="upper"><span class="pw-icon"></span>At least one uppercase letter</li>
+                        <li class="pw-item" data-rule="lower"><span class="pw-icon"></span>At least one lowercase letter</li>
+                        <li class="pw-item" data-rule="number"><span class="pw-icon"></span>At least one numeric digit</li>
+                        <li class="pw-item" data-rule="special"><span class="pw-icon"></span>At least one special character</li>
+                        <li class="pw-item" data-rule="match"><span class="pw-icon"></span>Passwords match</li>
+                    </ul>
                 <label class="terms-row">
                     <input type="checkbox" id="termsCheckbox" class="terms-checkbox">
                     <span>
@@ -327,7 +439,7 @@
                     </span>
                 </label>
 
-                <button type="submit" class="submit-btn" id="signupBtn">Create Account</button>
+                <button type="submit" class="submit-btn" id="signupBtn" disabled>Create Account</button>
             </form>
 
             <div class="bottom-link-row">
@@ -349,6 +461,70 @@
         const termsCheckbox = document.getElementById('termsCheckbox');
         const signupBtn = document.getElementById('signupBtn');
         const errorBanner = document.getElementById('errorBanner');
+        const pwChecklist = document.getElementById('pwChecklist');
+
+        const pwRules = [
+            { id: 'len', test: p => p.length >= 8 },
+            { id: 'upper', test: p => /[A-Z]/.test(p) },
+            { id: 'lower', test: p => /[a-z]/.test(p) },
+            { id: 'number', test: p => /[0-9]/.test(p) },
+            { id: 'special', test: p => /[^A-Za-z0-9]/.test(p) }
+        
+        ];
+
+        function isPasswordValid(pw) {
+            return pwRules.every(rule => rule.test(pw));
+        }
+
+        function updatePwChecklist() {
+            const pw = passwordInput.value;
+            const confirm = confirmPasswordInput.value;
+
+            pwRules.forEach(rule => {
+                const item = pwChecklist.querySelector(`[data-rule="${rule.id}"]`);
+                item.classList.toggle('met', rule.test(pw));
+            });
+
+            const matchItem = pwChecklist.querySelector('[data-rule="match"]');
+            matchItem.classList.toggle('met', confirm !== '' && confirm === pw);
+
+            pwChecklist.classList.toggle('touched', pw !== '' || confirm !== ''); 
+        }
+
+        function updateSignUpButton () {
+            const ready = usernameInput.value.trim().length >= 3 && isPasswordValid(passwordInput.value) &&
+            confirmPasswordInput.value === passwordInput.value && confirmPasswordInput.value !== '' && 
+            termsCheckbox.checked;
+            signupBtn.disabled = !ready;
+        }
+
+        [usernameInput, passwordInput, confirmPasswordInput].forEach(input => {
+           ['input', 'change', 'keyup'].forEach(evt => input.addEventListener(evt, updateSignUpButton)); 
+        });
+        termsCheckbox.addEventListener('change', updateSignUpButton);
+
+        window.addEventListener('load', () => setTimeout(updateSignUpButton, 300));
+
+        [passwordInput, confirmPasswordInput].forEach(input => {
+    ['input', 'change', 'blur', 'keyup'].forEach(evt =>
+        input.addEventListener(evt, updatePwChecklist)
+    );
+    input.addEventListener('focus', () => pwChecklist.classList.add('show'));
+    input.addEventListener('blur', () => {
+        if (!passwordInput.value && !confirmPasswordInput.value) {
+            pwChecklist.classList.remove('show');
+        }
+    });
+});
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                if (passwordInput.value || confirmPasswordInput.value) {
+                    pwChecklist.classList.add('show');
+                    updatePwChecklist();
+                }
+            }, 300);
+        });
 
         const eyeOpenSvg = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
         const eyeClosedSvg = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
@@ -391,8 +567,8 @@
                 showError('Username must be at least 3 characters.');
                 return;
             }
-            if (password.length < 6) {
-                showError('Password must be at least 6 characters.');
+            if (!isPasswordValid(password)) {
+                showError('Password does not meet the requirements.');
                 return;
             }
             if (password !== confirmPassword) {

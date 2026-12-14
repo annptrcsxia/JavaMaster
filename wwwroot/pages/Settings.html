@@ -19,20 +19,12 @@
             height: auto;
         }
 
-        body nav.sidebar .nav-sections a.nav-item.active {
-            background-color: transparent !important;
-        }
-
-        body nav.sidebar .nav-sections a.nav-item:hover {
-            background-color: #352c27 !important;
-        }
-
         body {
             font-family: 'Bricolage Grotesque', sans-serif;
             min-height: 100vh;
             padding-left: var(--sidebar-width);
-            background-color: #1E1C1B;
-            color: #F5EFEA;
+            background-color: #1b1816;
+            color: #ffffff;
         }
 
         .main-content {
@@ -43,7 +35,7 @@
         }
 
         .settings-title {
-            color: #F6EFE8;
+            color: #ffffff;
             font-size: 42px;
             font-weight: 700;
             text-align: left;
@@ -51,12 +43,12 @@
         }
 
         .settings-section {
-            background: linear-gradient(155deg, #2B231F 0%, #221C19 100%);
-            border: 2px solid #5C493D;
-            border-radius: 24px;
+            background: #e1d3de;
+            border: 3px solid #825375;
+            border-radius: 26px;
             padding: 26px 32px;
-            margin-bottom: 24px;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
             width: 100%;
             max-width: 640px;
         }
@@ -67,26 +59,25 @@
         }
 
         .section-title {
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 700;
-            color: #F1E6DA;
+            color: #4a4742;
             margin-bottom: 6px;
         }
 
         .section-subtitle {
-            font-size: 15px;
-            color: #B9A899;
+            font-size: 16px;
+            color: #76726c;
             margin-bottom: 22px;
         }
 
         .login-field {
             display: flex;
             align-items: center;
-            background: #171311;
-            border: 1px solid #483A33;
+            background: white;
             border-radius: 12px;
-            padding: 12px 18px;
-            margin-bottom: 14px;
+            padding: 12px 20px;
+            margin-bottom: 15px;
             position: relative;
         }
 
@@ -94,8 +85,7 @@
             width: 20px;
             height: 20px;
             margin-right: 15px;
-            opacity: 0.8;
-            filter: brightness(0) invert(0.88) sepia(0.18) saturate(1.2);
+            opacity: 0.6;
         }
 
         .login-field input {
@@ -103,15 +93,15 @@
             border: none;
             outline: none;
             font-family: 'Bricolage Grotesque', sans-serif;
-            font-size: 17px;
-            color: #F1E6DA;
+            font-size: 18px;
+            color: #76726c;
             background: transparent;
-            letter-spacing: 1px;
+            letter-spacing: 2px;
         }
 
         .login-field input::placeholder {
-            color: #8F8278;
-            opacity: 0.8;
+            color: #76726c;
+            opacity: 0.7;
             letter-spacing: 2px;
         }
 
@@ -124,36 +114,36 @@
         }
 
         .login-field input:disabled {
-            opacity: 0.9;
+            opacity: 0.7;
         }
 
         .change-btn {
-            background: #8F431B;
-            color: #FFFFFF;
-            border: 1px solid #C2622D;
+            background: #8b7a94;
+            color: white;
+            border: none;
             padding: 8px 20px;
             border-radius: 20px;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 14px;
             font-weight: 600;
             cursor: pointer;
-            transition: background 0.25s, transform 0.1s;
+            transition: background 0.3s;
         }
 
         .change-btn:hover {
-            background: #C2622D;
+            background: #6b5876;
         }
 
         .settings-option {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px 0;
+            padding: 8px 0;
         }
 
         .option-label {
-            font-size: 20px;
-            color: #EADFD3;
+            font-size: 22px;
+            color: #76726c;
             font-weight: 500;
         }
 
@@ -174,8 +164,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: #3A302A;
-            border: 1px solid #5C493D;
+            background: #f4f4f4;
             border-radius: 34px;
             transition: 0.3s;
         }
@@ -183,22 +172,21 @@
         .toggle-slider:before {
             content: "";
             position: absolute;
-            height: 22px;
-            width: 22px;
+            height: 24px;
+            width: 24px;
             left: 4px;
             bottom: 4px;
-            background: #B9A899;
+            background: #522546;
             border-radius: 50%;
             transition: 0.3s;
         }
 
         .toggle-switch input:checked + .toggle-slider {
-            background: #C2622D;
-            border-color: #D4743F;
+            background: #522546;
         }
 
         .toggle-switch input:checked + .toggle-slider:before {
-            background: #FFFFFF;
+            background: #f4f4f4;
             transform: translateX(28px);
         }
 
@@ -208,8 +196,8 @@
         }
 
         .small-toggle .toggle-slider:before {
-            height: 22px;
-            width: 22px;
+            height: 24px;
+            width: 24px;
         }
 
         .small-toggle input:checked + .toggle-slider:before {
@@ -219,15 +207,15 @@
         .contact-links {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 10px;
         }
 
         .contact-item-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 11px 6px;
-            border-bottom: 1px solid rgba(185, 168, 153, 0.14);
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(130, 83, 117, 0.15);
         }
 
         .contact-item-row:last-child {
@@ -235,44 +223,39 @@
         }
 
         .contact-link {
-            font-size: 17px;
-            color: #EADFD3;
+            font-size: 18px;
+            color: #554c4c;
             font-weight: 600;
             text-decoration: none;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             transition: color 0.2s;
         }
 
-        .contact-link svg {
-            color: #E89B6C;
-            flex-shrink: 0;
-        }
-
         .contact-link:hover {
-            color: #ECD5B0;
+            color: #522546;
         }
 
         .contact-link-arrow {
-            color: #C2622D;
+            color: #825375;
             font-weight: bold;
-            font-size: 20px;
+            font-size: 18px;
         }
 
         .contact-support-btn {
-            margin-top: 16px;
+            margin-top: 14px;
             width: 100%;
-            padding: 13px;
-            background: linear-gradient(135deg, #8F431B 0%, #C2622D 100%);
-            color: #FFFFFF;
+            padding: 12px;
+            background: #522546;
+            color: white;
             border: none;
             border-radius: 12px;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 15px;
             font-weight: 600;
             cursor: pointer;
-            transition: filter 0.2s, transform 0.1s;
+            transition: background 0.3s;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -280,12 +263,12 @@
         }
 
         .contact-support-btn:hover {
-            filter: brightness(1.1);
+            background: #6a2f5a;
         }
 
         .delete-account-container {
             text-align: center;
-            margin-top: 28px;
+            margin-top: 30px;
             margin-bottom: 60px;
             width: 100%;
             max-width: 640px;
@@ -294,18 +277,18 @@
         .delete-account-btn {
             background: none;
             border: none;
-            color: #E07A5F;
+            color: #ff6b9d;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 17px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.25s;
+            transition: all 0.3s;
             text-decoration: none;
         }
 
         .delete-account-btn:hover {
             text-decoration: underline;
-            color: #FF6B6B;
+            color: #ff4757;
         }
 
         /* Modal Styles */
@@ -316,12 +299,10 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(12, 10, 9, 0.75);
-            backdrop-filter: blur(4px);
+            background: rgba(0, 0, 0, 0.6);
             z-index: 1000;
             justify-content: center;
             align-items: center;
-            padding: 20px;
         }
 
         .modal.active {
@@ -329,119 +310,111 @@
         }
 
         .modal-content {
-            background: linear-gradient(155deg, #2B231F 0%, #211B18 100%);
-            border: 2px solid #65503F;
-            border-radius: 24px;
-            padding: 36px;
+            background: #e1d3de;
+            border: 3px solid #825375;
+            border-radius: 25px;
+            padding: 40px;
             max-width: 450px;
-            width: 100%;
             text-align: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
         }
 
         .modal-title {
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 700;
-            color: #F6EFE8;
-            margin-bottom: 16px;
+            color: #4a4742;
+            margin-bottom: 15px;
         }
 
         .modal-text {
-            font-size: 16px;
-            color: #B9A899;
-            margin-bottom: 28px;
+            font-size: 18px;
+            color: #76726c;
+            margin-bottom: 30px;
             line-height: 1.5;
         }
 
         .modal-buttons {
             display: flex;
-            gap: 14px;
+            gap: 15px;
             justify-content: center;
         }
 
         .modal-btn {
-            padding: 12px 28px;
+            padding: 12px 30px;
             border: none;
-            border-radius: 14px;
+            border-radius: 25px;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 16px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.25s;
+            transition: all 0.3s;
         }
 
         .modal-btn.cancel {
-            background: #3A302A;
-            border: 1px solid #65503F;
-            color: #EADFD3;
+            background: #8b7a94;
+            color: white;
         }
 
         .modal-btn.cancel:hover {
-            background: #483A33;
+            background: #6b5876;
         }
 
         .modal-btn.delete {
-            background: #C9443A;
-            color: #FFFFFF;
+            background: #d94a4a;
+            color: white;
         }
 
         .modal-btn.delete:hover {
-            background: #E05348;
+            background: #b93939;
         }
 
         .modal-btn.save {
-            background: #C2622D;
-            color: #FFFFFF;
+            background: #6b9e6b;
+            color: white;
         }
 
         .modal-btn.save:hover {
-            background: #D2703A;
-        }
-
-        .modal-btn.save:disabled {
-            background: #61412F;
-            color: rgba(255, 255, 255, 0.45);
-            cursor: not-allowed;
+            background: #5a8a5a;
         }
 
         /* Change Username/Password Modal Styles */
         .modal-content.change-modal {
-            max-width: 430px;
+            max-width: 400px;
         }
 
         .modal-input-group {
-            margin-bottom: 18px;
+            margin-bottom: 20px;
             text-align: left;
         }
 
         .modal-input-label {
             display: block;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
-            color: #EADFD3;
+            color: #4a4742;
             margin-bottom: 8px;
         }
 
         .modal-input {
             width: 100%;
             padding: 12px 15px;
-            border: 1.5px solid #5C493D;
+            border: 2px solid #825375;
             border-radius: 12px;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 16px;
-            color: #F6EFE8;
-            background: #171311;
+            color: #4a4742;
+            background: white;
             outline: none;
-            transition: border-color 0.25s;
+            transition: border-color 0.3s;
         }
 
         .modal-input:focus {
-            border-color: #C2622D;
+            border-color: #522546;
         }
 
         .modal-input::placeholder {
-            color: #8F8278;
-            opacity: 0.75;
+            color: #76726c;
+            opacity: 0.6;
         }
 
         /* Success notification */
@@ -449,15 +422,14 @@
             position: fixed;
             top: 100px;
             right: 30px;
-            background: #2B231F;
-            border: 1.5px solid #C2622D;
-            color: #F6EFE8;
+            background: #6b9e6b;
+            color: white;
             padding: 15px 25px;
             border-radius: 12px;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 16px;
             font-weight: 600;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
             z-index: 2000;
             opacity: 0;
             transform: translateX(400px);
@@ -473,7 +445,7 @@
             display: inline-block;
             width: 20px;
             height: 20px;
-            background: #8F431B;
+            background: #8b7a94;
             border-radius: 50%;
             position: relative;
         }
@@ -504,7 +476,7 @@
             display: inline-block;
             width: 20px;
             height: 20px;
-            background: #8F431B;
+            background: #8b7a94;
             border-radius: 4px;
             position: relative;
         }
@@ -516,7 +488,7 @@
             left: 5px;
             width: 10px;
             height: 10px;
-            border: 2px solid #8F431B;
+            border: 2px solid #8b7a94;
             border-bottom: none;
             border-radius: 10px 10px 0 0;
         }
@@ -604,7 +576,7 @@
                     <img src="/icons/faq_icon.png" alt="faq icon">
                     Help & FAQ
                 </a>
-                <a href="Log in page.html" class="dropdown-item logout" id="logoutBtn">
+                <a href="/" class="dropdown-item logout" id="logoutBtn">
                     <img src="/icons/logout_icon.png" alt="logout icon">
                     Log out
                 </a>
@@ -661,34 +633,21 @@
             <div class="contact-links">
                 <div class="contact-item-row">
                     <a href="FAQ.html" target="_blank" class="contact-link">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                            <line x1="12" y1="17" x2="12.01" y2="17"/>
-                        </svg>
+                        <img src="/icons/faq_icon.png" alt="" width="20" height="20">
                         Frequently Asked Questions (FAQ)
                     </a>
                     <span class="contact-link-arrow">›</span>
                 </div>
                 <div class="contact-item-row">
                     <a href="Terms&Conditions_Page.html" target="_blank" class="contact-link">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                            <polyline points="14 2 14 8 20 8"/>
-                            <line x1="16" y1="13" x2="8" y2="13"/>
-                            <line x1="16" y1="17" x2="8" y2="17"/>
-                        </svg>
-                        Terms &amp; Conditions
+                        <img src="/icons/bullet check.png" alt="" width="18" height="18">
+                        Terms & Conditions
                     </a>
                     <span class="contact-link-arrow">›</span>
                 </div>
                 <div class="contact-item-row">
                     <a href="PrivacyPolicy.html" target="_blank" class="contact-link">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                            <rect x="9.5" y="10.5" width="5" height="4.5" rx="1"/>
-                            <path d="M10.5 10.5V9a1.5 1.5 0 0 1 3 0v1.5"/>
-                        </svg>
+                        <img src="/icons/key.png" alt="" width="18" height="18">
                         Privacy Policy
                     </a>
                     <span class="contact-link-arrow">›</span>
@@ -696,10 +655,7 @@
             </div>
 
             <button type="button" class="contact-support-btn" onclick="openContactModal()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                    <polyline points="22,6 12,13 2,6"/>
-                </svg>
+                <img src="/icons/gmail_icon.png" alt="" width="18" height="18">
                 Send Us a Message / Report Bug
             </button>
         </div>
@@ -740,12 +696,10 @@
             <div class="modal-input-group">
                 <label class="modal-input-label">New Password</label>
                 <input type="password" class="modal-input" id="newPassword" placeholder="Enter new password">
-                <div id="settingsPasswordChecklist"></div>
             </div>
             <div class="modal-input-group">
                 <label class="modal-input-label">Confirm New Password</label>
                 <input type="password" class="modal-input" id="confirmPassword" placeholder="Confirm new password">
-                <div class="pw-match-hint" id="settingsConfirmHint"></div>
             </div>
             <div class="modal-buttons">
                 <button class="modal-btn cancel" onclick="closeChangePasswordModal()">Cancel</button>
@@ -790,30 +744,14 @@
     <!-- Success Notification -->
     <div class="notification" id="notification"></div>
 
+    <script src="/js/session.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/notification-manager.js"></script>
+    <script src="/js/profile-dropdown.js"></script>
     <script src="/js/coins-sync.js"></script>
-    <script src="/js/password-requirements.js"></script>
-    <script src="/js/logout-modal.js"></script>
     <script src="/js/study-modal.js"></script>
     <script>
-        // Dropdown functionality
-        const profileButton = document.getElementById('profileButton');
-        const dropdownMenu = document.getElementById('dropdownMenu');
-        const dropdownIcon = profileButton.querySelector('.dropdown-icon');
-
-        profileButton.addEventListener('click', function(e) {
-            e.stopPropagation();
-            dropdownMenu.classList.toggle('active');
-            dropdownIcon.classList.toggle('rotated');
-        });
-
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.profile-button') && !e.target.closest('.dropdown-menu')) {
-                dropdownMenu.classList.remove('active');
-                dropdownIcon.classList.remove('rotated');
-            }
-        });
+        
 
         // ============================================
         // PROFILE AVATAR MANAGEMENT
@@ -823,7 +761,7 @@
             const navbarAvatarElement = document.getElementById('navbarAvatar');
             
             if (navbarAvatarElement) {
-                navbarAvatarElement.src = savedAvatar.startsWith('/') ? savedAvatar : '/' + savedAvatar;
+                navbarAvatarElement.src = savedAvatar;
             }
         }
 
@@ -893,23 +831,10 @@
         // ============================================
         // PASSWORD MANAGEMENT
         // ============================================
-        let settingsPwTracker = null;
-        window.addEventListener('DOMContentLoaded', function() {
-            if (window.PasswordRequirements) {
-                settingsPwTracker = PasswordRequirements.init({
-                    passwordInput: document.getElementById('newPassword'),
-                    confirmInput: document.getElementById('confirmPassword'),
-                    container: document.getElementById('settingsPasswordChecklist'),
-                    confirmHint: document.getElementById('settingsConfirmHint')
-                });
-            }
-        });
-
         function openChangePasswordModal() {
             document.getElementById('currentPassword').value = '';
             document.getElementById('newPassword').value = '';
             document.getElementById('confirmPassword').value = '';
-            if (settingsPwTracker) settingsPwTracker.evaluate();
             document.getElementById('changePasswordModal').classList.add('active');
         }
 
@@ -927,8 +852,8 @@
                 return;
             }
 
-            if (window.PasswordRequirements && !PasswordRequirements.validate(newPassword).allValid) {
-                showNotification('Please meet all password requirements', 'error');
+            if (newPassword.length < 8) {
+                showNotification('Password must be at least 8 characters', 'error');
                 return;
             }
 
@@ -1013,11 +938,9 @@
             
             // Change color based on type
             if (type === 'error') {
-                notification.style.background = '#3B1E1B';
-                notification.style.borderColor = '#E05348';
+                notification.style.background = '#d94a4a';
             } else {
-                notification.style.background = '#2B231F';
-                notification.style.borderColor = '#C2622D';
+                notification.style.background = '#6b9e6b';
             }
             
             notification.classList.add('show');
@@ -1148,6 +1071,8 @@
                 NotificationManager.updateBadge();
             }
         });
+
+        
     </script>
 </body>
 </html>

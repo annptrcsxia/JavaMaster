@@ -41,6 +41,7 @@ window.JMSession = {
 document.addEventListener('click', function (e) {
     var link = e.target.closest && e.target.closest('#logoutBtn');
     if (!link) return;
+    if (document.querySelector('.logout-modal-overlay')) return; // modal handles it
     e.preventDefault();
     JMSession.logout();
 }, true);

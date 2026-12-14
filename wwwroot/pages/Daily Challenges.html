@@ -119,13 +119,6 @@ body {
     font-size: 28px; font-weight: 300; color: #f3e6d8; cursor: pointer;
 }
 .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; font-size: 17px; }
-.card p { margin-bottom: 36px; font-size: 15px; line-height: 1.4; color: #f3e6d8; }
-.card .bs { display: flex; gap: 14px; justify-content: center; }
-.card .bs button {
-    font: 600 17px 'Inter', sans-serif; padding: 12px 30px; border-radius: 14px;
-    cursor: pointer; border: 3px solid #e0966f; background: transparent; color: #e0966f;
-}
-.card .bs button.p { background: #c8662d; border-color: #c8662d; color: #fff; }
 .tg { position: relative; width: 56px; height: 30px; }
 .tg input { display: none; }
 .tg span { position: absolute; inset: 0; background: #4a2a14; border-radius: 30px; transition: .3s; cursor: pointer; }
@@ -205,15 +198,6 @@ body {
     <div class="row">Sound effects<label class="tg"><input type="checkbox" id="sfxT" checked onchange="toggleSfx(this)"><span></span></label></div>
 </div></div>
 
-<div class="modal" id="exitModal"><div class="card">
-    <h2>Exit Challenge?</h2>
-    <p>Are you sure you want to exit?<br>Your progress will not be saved.</p>
-    <div class="bs">
-        <button onclick="closeModal('exitModal')">Cancel</button>
-        <button class="p" onclick="location.href='/pages/Home.html'">Yes, Exit</button>
-    </div>
-</div></div>
-
 <canvas id="coins" aria-hidden="true"></canvas>
 
 <script src="/js/api.js"></script>
@@ -265,17 +249,17 @@ document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e =
 
 /* ---------- Audio ---------- */
 function playBg() {
-    if (!pref('backgroundMusicEnabled')) return;
+    if (!pref('bgMusicEnabled')) return;
     const a = $('bgMusic'); a.volume = .3;
-    a.play().catch(() => document.addEventListener('click', () => { if (pref('backgroundMusicEnabled')) a.play(); }, { once: true }));
+    a.play().catch(() => document.addEventListener('click', () => { if (pref('bgMusicEnabled')) a.play(); }, { once: true }));
 }
 function stopBg() { const a = $('bgMusic'); a.pause(); a.currentTime = 0; }
 function sfx(id) {
     if (!pref('soundEffectsEnabled')) return;
-    const a = $(id); a.currentTime = 0; a.play().catch(console.error);
+    const a = $(id); a.currentTime = 0; a.play().catch(() => {});
 }
 function toggleBg(cb) {
-    try { localStorage.setItem('backgroundMusicEnabled', cb.checked); } catch (e) {}
+    try { localStorage.setItem('bgMusicEnabled', cb.checked); } catch (e) {}
     cb.checked ? playBg() : $('bgMusic').pause();
 }
 function toggleSfx(cb) {
@@ -377,7 +361,7 @@ function getReward() {
     countUp($('xpNum'), reward.xpBefore, reward.xpAfter, 1200);
     if (reward.rankAfter !== reward.rankBefore)
         setTimeout(() => { $('rankName').textContent = reward.rankAfter; }, 1250);
-    setTimeout(() => { location.href = '/pages/Progress.html'; }, 2300);
+    setTimeout(() => { location.href = '/pages/Home.html'; }, 2300);
 }
 
 function countUp(el, from, to, d) {
@@ -459,7 +443,7 @@ addEventListener('resize', resize); resize();
 
 /* ---------- Init ---------- */
 async function init() {
-    $('bgT').checked = pref('backgroundMusicEnabled');
+    $('bgT').checked = pref('bgMusicEnabled');
     $('sfxT').checked = pref('soundEffectsEnabled');
     try {
         const d = await JM.daily();

@@ -39,13 +39,5 @@ const JM = {
     setDeckShare: (id, share)      => api('/decks/' + id + '/share', { method: 'PATCH', body: JSON.stringify({ share }) }),
     leaderboard:  (id)             => api('/decks/' + id + '/leaderboard'),
     archiveDeck:  (id, archived)   => api('/decks/' + id + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) }),
-    deleteDeck:   (id)             => api('/decks/' + id, { method: 'DELETE' }),
-
-    quizzes:       ()                => api('/quizzes'),
-    quiz:          (id)              => api('/quizzes/' + id),
-    createQuiz:    (quiz)            => api('/quizzes', { method: 'POST', body: JSON.stringify(quiz) }),
-    updateQuiz:    (id, quiz)        => api('/quizzes/' + id, { method: 'PUT', body: JSON.stringify(quiz) }),
-    scheduleQuiz:  (id, scheduledAt) => api('/quizzes/' + id + '/schedule', { method: 'POST', body: JSON.stringify({ scheduledAt }) }),
-    setQuizStatus: (id, status)      => api('/quizzes/' + id + '/status', { method: 'POST', body: JSON.stringify({ status }) }),
-    archiveQuiz:   (id, archived)    => api('/quizzes/' + id + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) })
+    deleteDeck:   (id)             => api('/decks/' + id, { method: 'DELETE' })
 };

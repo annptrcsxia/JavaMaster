@@ -204,7 +204,7 @@
         <p class="section-title">Preview</p>
         <div class="preview">
             <div class="preview-stage">
-                <video id="previewVideo" muted loop playsinline preload="auto" hidden></video>
+                <img id="previewImg" alt="" hidden>
                 <p id="previewText">Select a question type first</p>
             </div>
             <p class="preview-desc" id="previewDesc" hidden></p>
@@ -222,11 +222,11 @@
 <script>
 /* ---------- Question types ---------- */
 const TYPES = [
-    { id: 'multiple-choice', label: 'Multiple choice',         chip: 'Multiple Choice',         icon: '?',  color: '#1fbf8f', video: 'Multiple choice.mp4',         desc: 'Players pick the one correct answer from four options.' },
-    { id: 'true-false',      label: 'True or false',           chip: 'True or False',           icon: '✓',  color: '#3b82f6', video: 'True or false.mp4',           desc: 'Players decide whether a statement is true or false.' },
-    { id: 'matching',        label: 'Matching type',           chip: 'Matching Type',           icon: '⇄',  color: '#8b5cf6', video: 'Matching type.mp4',           desc: 'Players pair each item with its correct match.' },
-    { id: 'fill-blank-code', label: 'Fill in the blanks code', chip: 'Fill in the Blanks Code', icon: 'ab', color: '#f59e0b', video: 'Fill in the blanks code.mp4', desc: 'Players type the missing part of a line of code.' },
-    { id: 'drag-drop-code',  label: 'Drag and drop code',      chip: 'Drag and Drop Code',      icon: '⠿',  color: '#ef476f', video: 'Drag and drop code.mp4',      desc: 'Players arrange code pieces into the correct order.' }
+    { id: 'multiple-choice', label: 'Multiple choice',         chip: 'Multiple Choice',         icon: '?',  color: '#1fbf8f', desc: 'Players pick the one correct answer from four options.' },
+    { id: 'true-false',      label: 'True or false',           chip: 'True or False',           icon: '✓',  color: '#3b82f6', desc: 'Players decide whether a statement is true or false.' },
+    { id: 'matching',        label: 'Matching type',           chip: 'Matching Type',           icon: '⇄',  color: '#8b5cf6', desc: 'Players pair each item with its correct match.' },
+    { id: 'fill-blank-code', label: 'Fill in the blanks code', chip: 'Fill in the Blanks Code', icon: 'ab', color: '#f59e0b', desc: 'Players type the missing part of a line of code.' },
+    { id: 'drag-drop-code',  label: 'Drag and drop code',      chip: 'Drag and Drop Code',      icon: '⠿',  color: '#ef476f', desc: 'Players arrange code pieces into the correct order.' }
 ];
 
 /* ---------- State (kept in memory only) ---------- */
@@ -282,17 +282,9 @@ function refreshModal() {
     $('selectBtn').disabled = picked === null;
 
     const t = TYPES.find(x => x.id === picked);
-    const vid = $('previewVideo'), text = $('previewText'), desc = $('previewDesc');
-
-    // stop whatever was playing before
-    vid.onloadeddata = null;
-    vid.onerror = null;
-    vid.pause();
-
+    const img = $('previewImg'), text = $('previewText'), desc = $('previewDesc');
     if (!t) {
-        vid.removeAttribute('src');
-        vid.load();
-        vid.hidden = true;
+        img.hidden = true;
         text.hidden = false;
         text.textContent = 'Select a question type first';
         desc.hidden = true;
@@ -300,26 +292,11 @@ function refreshModal() {
     }
     desc.hidden = false;
     desc.textContent = t.desc;
-
-    // Preview video: /videos/<t.video>. Falls back to a short note if the file is missing.
-    vid.hidden = true;
-    text.hidden = false;
-    text.textContent = 'Loading preview…';
-    vid.muted = true;   // muted is required for autoplay
-    vid.onloadeddata = () => {
-        vid.hidden = false;
-        text.hidden = true;
-        vid.currentTime = 0;
-        vid.play().catch(() => {});
-    };
-    vid.onerror = () => {
-        vid.hidden = true;
-        text.hidden = false;
-        text.textContent = 'Preview coming soon';
-    };
-    vid.setAttribute('aria-label', t.label + ' preview');
-    vid.src = '/videos/' + encodeURIComponent(t.video);
-    vid.load();
+    // Preview animation: /preview/<type id>.gif. Until the file exists, a short note is shown instead.
+    img.onload = () => { img.hidden = false; text.hidden = true; };
+    img.onerror = () => { img.hidden = true; text.hidden = false; text.textContent = 'Preview coming soon'; };
+    img.alt = t.label + ' preview';
+    img.src = '/preview/' + t.id + '.gif';
 }
 
 function openModal() {
@@ -337,7 +314,6 @@ function openModal() {
 
 function closeModal() {
     $('typeModal').classList.remove('on');
-    $('previewVideo').pause();
     if (lastFocus) lastFocus.focus();
 }
 

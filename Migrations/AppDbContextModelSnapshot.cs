@@ -639,109 +639,6 @@ namespace JavaMaster.Api.Migrations
                     b.ToTable("QuestionAttempts");
                 });
 
-            modelBuilder.Entity("JavaMaster.Api.Entities.Quiz", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(6)
-                        .HasColumnType("nvarchar(6)");
-
-                    b.Property<int>("CoverNumber")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("FinishedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<int?>("OwnerId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("OwnerUserId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ScheduledAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Share")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.HasIndex("OwnerId");
-
-                    b.HasIndex("OwnerUserId");
-
-                    b.ToTable("Quizzes");
-                });
-
-            modelBuilder.Entity("JavaMaster.Api.Entities.QuizItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Data")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Question")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int>("QuizId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("TimerSeconds")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("QuizId", "Position")
-                        .IsUnique();
-
-                    b.ToTable("QuizItems");
-                });
-
             modelBuilder.Entity("JavaMaster.Api.Entities.Rank", b =>
                 {
                     b.Property<int>("Id")
@@ -1081,26 +978,6 @@ namespace JavaMaster.Api.Migrations
                     b.Navigation("Topic");
                 });
 
-            modelBuilder.Entity("JavaMaster.Api.Entities.Quiz", b =>
-                {
-                    b.HasOne("JavaMaster.Api.Entities.User", "Owner")
-                        .WithMany()
-                        .HasForeignKey("OwnerId");
-
-                    b.Navigation("Owner");
-                });
-
-            modelBuilder.Entity("JavaMaster.Api.Entities.QuizItem", b =>
-                {
-                    b.HasOne("JavaMaster.Api.Entities.Quiz", "Quiz")
-                        .WithMany("Items")
-                        .HasForeignKey("QuizId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Quiz");
-                });
-
             modelBuilder.Entity("JavaMaster.Api.Entities.UserBadge", b =>
                 {
                     b.HasOne("JavaMaster.Api.Entities.LearnNode", "LearnNode")
@@ -1171,11 +1048,6 @@ namespace JavaMaster.Api.Migrations
             modelBuilder.Entity("JavaMaster.Api.Entities.LearnSection", b =>
                 {
                     b.Navigation("Nodes");
-                });
-
-            modelBuilder.Entity("JavaMaster.Api.Entities.Quiz", b =>
-                {
-                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

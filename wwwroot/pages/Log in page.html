@@ -184,8 +184,12 @@
         }
 
         .submit-btn:disabled {
-            opacity: 0.7;
+            opacity: 0.45;
             cursor: not-allowed;
+        }
+
+        .submit-btn:disabled:hover {
+            background: #bf5a22;
         }
 
         .bottom-link-row {
@@ -285,7 +289,7 @@
                     <button type="button" class="forgot-link" id="forgotBtn">forgot password?</button>
                 </div>
 
-                <button type="submit" class="submit-btn" id="loginBtn">Log in</button>
+                <button type="submit" class="submit-btn" id="loginBtn" disabled>Log in</button>
             </form>
 
             <div class="bottom-link-row">
@@ -310,6 +314,20 @@
         const loginBtn = document.getElementById('loginBtn');
         const errorBanner = document.getElementById('errorBanner');
         const infoBanner = document.getElementById('infoBanner');
+
+        function updateLoginButton() {
+            const ready = usernameInput.value.trim() !== '' && passwordInput.value !== '';
+            loginBtn.disabled = !ready;
+        }
+
+        [usernameInput, passwordInput].forEach(input => {
+            ['input', 'change', 'keyup'].forEach(evt => input.addEventListener(evt, updateLoginButton));
+        });
+
+        window.addEventListener('load', () => {
+            setTimeout(updateLoginButton, 300);
+            setTimeout(updateLoginButton, 1000);
+        });
 
         if (new URLSearchParams(window.location.search).get('registered') === '1') {
             infoBanner.textContent = 'Account created! Please log in to continue.';

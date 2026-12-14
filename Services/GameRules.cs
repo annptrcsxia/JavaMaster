@@ -55,11 +55,6 @@ public static class GameRules
         (41, 25)
     };
 
-    // Quizzes (teacher side)
-    public const int QuizMaxItems = 35;
-    public const int QuizDefaultTimer = 30;
-    public static readonly int[] QuizTimers = { 20, 30, 45, 60, 90, 120, 180, 240, 300 };
-
     public static readonly string[] DeckShareValues = { "public", "private" };
     public static readonly string[] DeckQuestionTypes =
     {

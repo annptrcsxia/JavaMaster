@@ -184,26 +184,11 @@
     <script src="/js/session.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/notification-manager.js"></script>
+    <script src="/js/profile-dropdown.js"></script>
     <script src="/js/coins-sync.js"></script>
     <script src="/js/study-modal.js"></script>
     <script>
-        // Dropdown functionality
-        const profileButton = document.getElementById('profileButton');
-        const dropdownMenu = document.getElementById('dropdownMenu');
-        const dropdownIcon = profileButton.querySelector('.dropdown-icon');
-
-        profileButton.addEventListener('click', function(e) {
-            e.stopPropagation();
-            dropdownMenu.classList.toggle('active');
-            dropdownIcon.classList.toggle('rotated');
-        });
-
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.profile-button') && !e.target.closest('.dropdown-menu')) {
-                dropdownMenu.classList.remove('active');
-                dropdownIcon.classList.remove('rotated');
-            }
-        });
+        
 
         // Load the saved profile avatar from localStorage
         function loadNavbarAvatar() {
@@ -372,6 +357,7 @@
 
         // Count-up animation: badge, bar and label roll from 0 to the restored streak
         function animateStreak(target, done) {
+            const goal = MILESTONES.find(m => m > target) || target;
             const fill = document.getElementById('streakProgress');
             const number = document.getElementById('streakNumber');
             const label = document.getElementById('streakLabel');
@@ -469,13 +455,7 @@
         // Initialize notification badge
         NotificationManager.updateBadge();
 
-        // Logout functionality - clear session data before redirect
-        const logoutBtn = document.getElementById('logoutBtn');
-        if (logoutBtn) {
-            logoutBtn.addEventListener('click', function () {
-                JMSession.clear();
-            });
-        }
+        
     </script>
 </body>
 </html>

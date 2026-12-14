@@ -198,28 +198,14 @@
     </div>
 
     <script src="/js/session.js"></script>
+    <script src="/js/api.js"></script>
     <script src="/js/badge-manager.js"></script>
     <script src="/js/notification-manager.js"></script>
+    <script src="/js/profile-dropdown.js"></script>
     <script src="/js/coins-sync.js"></script>
     <script src="/js/study-modal.js"></script>
     <script>
-        /* ---------- Profile dropdown ---------- */
-        const profileButton = document.getElementById('profileButton');
-        const dropdownMenu = document.getElementById('dropdownMenu');
-        const dropdownIcon = profileButton.querySelector('.dropdown-icon');
-
-        profileButton.addEventListener('click', function (e) {
-            e.stopPropagation();
-            dropdownMenu.classList.toggle('active');
-            dropdownIcon.classList.toggle('rotated');
-        });
-
-        document.addEventListener('click', function (e) {
-            if (!e.target.closest('.profile-button') && !e.target.closest('.dropdown-menu')) {
-                dropdownMenu.classList.remove('active');
-                dropdownIcon.classList.remove('rotated');
-            }
-        });
+        
 
         /* ---------- Avatar ---------- */
         function loadNavbarAvatar() {
@@ -440,13 +426,6 @@
         window.addEventListener('load', () => { fitStage(); loadLessonProgress(); });
         window.addEventListener('resize', fitStage);
 
-        /* ---------- Logout ---------- */
-        const logoutBtn = document.getElementById('logoutBtn');
-        if (logoutBtn) {
-            logoutBtn.addEventListener('click', function () {
-                JMSession.clear();
-            });
-        }
 
         /* ---------- Coins + notifications ---------- */
         window.addEventListener('DOMContentLoaded', function () {

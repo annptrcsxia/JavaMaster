@@ -30,8 +30,6 @@ public class AppDbContext : DbContext
     public DbSet<DeckAttempt> DeckAttempts => Set<DeckAttempt>();
     public DbSet<DeckRun> DeckRuns => Set<DeckRun>();
     public DbSet<DeckRunCard> DeckRunCards => Set<DeckRunCard>();
-    public DbSet<Quiz> Quizzes => Set<Quiz>();
-    public DbSet<QuizItem> QuizItems => Set<QuizItem>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -127,22 +125,5 @@ public class AppDbContext : DbContext
 
         b.Entity<DeckRun>(e => e.HasIndex(r => new { r.UserId, r.DeckId }));
         b.Entity<DeckRunCard>(e => e.HasKey(x => new { x.RunId, x.Position }));
-
-        b.Entity<Quiz>(e =>
-        {
-            e.Property(q => q.Name).HasMaxLength(GameRules.DeckNameMaxLength);
-            e.Property(q => q.Share).HasMaxLength(10);
-            e.Property(q => q.Status).HasMaxLength(10);
-            e.Property(q => q.Code).HasMaxLength(6);
-            e.HasIndex(q => q.OwnerUserId);
-            e.HasIndex(q => q.Code).IsUnique();
-        });
-
-        b.Entity<QuizItem>(e =>
-        {
-            e.Property(i => i.Type).HasMaxLength(30);
-            e.Property(i => i.Question).HasMaxLength(GameRules.DeckQuestionMaxLength);
-            e.HasIndex(i => new { i.QuizId, i.Position }).IsUnique();
-        });
     }
 }
