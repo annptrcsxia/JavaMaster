@@ -179,6 +179,22 @@ public class QuizzesController : ControllerBase
         return Ok(new { id = quiz.Id, status = quiz.Status, finishedAt = UtcN(quiz.FinishedAt) });
     }
 
+        [HttpGet("{id:int}/players")]
+    public async Task<IActionResult> Players(int id)
+    {
+        var user = await _me.GetAsync();
+        var owns = await _db.Quizzes.AnyAsync(q => q.Id == id && q.OwnerUserId == user.Id);
+        if (!owns) return NotFound(new { error = "Quiz not found." });
+
+        var rows = await _db.QuizPlayers
+            .Where(p => p.QuizId == id)
+            .OrderBy(p => p.JoinedAt)
+            .Select(p => new { id = p.Id, name = p.Name })
+            .ToListAsync();
+
+        return Ok(rows);
+    }
+
     [HttpPatch("{id:int}/archive")]
     public async Task<IActionResult> SetArchive(int id, [FromBody] ArchiveRequest req)
     {

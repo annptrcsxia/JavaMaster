@@ -47,5 +47,9 @@ const JM = {
     updateQuiz:    (id, quiz)        => api('/quizzes/' + id, { method: 'PUT', body: JSON.stringify(quiz) }),
     scheduleQuiz:  (id, scheduledAt) => api('/quizzes/' + id + '/schedule', { method: 'POST', body: JSON.stringify({ scheduledAt }) }),
     setQuizStatus: (id, status)      => api('/quizzes/' + id + '/status', { method: 'POST', body: JSON.stringify({ status }) }),
-    archiveQuiz:   (id, archived)    => api('/quizzes/' + id + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) })
+    archiveQuiz:   (id, archived)    => api('/quizzes/' + id + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) }),
+    quizPlayers:   (id)              => api('/quizzes/' + id + '/players'),
+
+    joinQuiz:      (code, name)      => api('/play/join', { method: 'POST', body: JSON.stringify({ code, name }) }),
+    playState:     (playerId)        => api('/play/' + playerId + '/state')
 };
