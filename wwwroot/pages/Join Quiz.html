@@ -191,6 +191,34 @@
         0 calc(16 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, .35);
     }
 
+    .name-box {
+      position: absolute;
+      left: calc(153 * var(--u));
+      top: calc(662 * var(--u));
+      width: calc(660 * var(--u));
+      height: calc(80 * var(--u));
+      padding: 0 calc(26 * var(--u));
+      border: calc(4 * var(--u)) solid transparent;
+      border-radius: calc(20 * var(--u));
+      background: var(--cream);
+      box-shadow: 0 calc(8 * var(--u)) 0 var(--cream-edge);
+      color: #3a2418;
+      font: 600 calc(32 * var(--u)) 'Inter', sans-serif;
+      outline: none;
+    }
+
+    .name-box::placeholder { color: #8a7a6b; }
+    .name-box:focus { background: #fff8ee; border-color: #e0632f; }
+
+    @media (max-width: 900px) {
+      .name-box {
+        position: static;
+        width: 100%;
+        height: calc(110 * var(--u));
+        font-size: calc(36 * var(--u));
+      }
+    }
+
     .code.shake {
       animation: shake .4s;
     }
@@ -208,7 +236,7 @@
     .join {
       position: absolute;
       left: calc(155 * var(--u));
-      top: calc(672 * var(--u));
+      top: calc(790 * var(--u));
       width: calc(228 * var(--u));
       height: calc(76 * var(--u));
       border: 0;
@@ -238,7 +266,7 @@
     .msg {
       position: absolute;
       left: calc(155 * var(--u));
-      top: calc(790 * var(--u));
+      top: calc(910 * var(--u));
       width: calc(760 * var(--u));
       font-size: calc(21 * var(--u));
       line-height: 1.35;
@@ -381,11 +409,13 @@
       <input class="code-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 6 of 6">
     </div>
 
-    <button type="button" class="join" id="joinBtn">Join deck</button>
+    <input class="name-box" id="nameBox" maxlength="30" autocomplete="off" placeholder="Your name" aria-label="Your name">
+    <button type="button" class="join" id="joinBtn">Join quiz</button>
     <p class="msg" id="joinMsg" role="status" aria-live="polite"></p>
 
   </main>
 
+  <script src="/js/api.js"></script>
   <script>
     // ---------- Elements and helpers ----------
     const boxes = [...document.querySelectorAll('.code-box')];
@@ -452,11 +482,28 @@
       joinWithCode(code);
     }
 
-    // TODO: when multiplayer exists, call the backend here (for example JM.joinGame(code)),
-    // then open the waiting room. Until then the page only confirms the code.
-    function joinWithCode(code) {
-      msg.textContent = 'Code ' + code + ' entered. Joining will work once multiplayer is connected.';
+    async function joinWithCode(code) {
+      const nameBox = document.getElementById('nameBox');
+      const name = nameBox.value.trim();
+      if (!name) {
+        msg.textContent = 'Type your name.';
+        nameBox.focus();
+        return;
+      }
+
+      const btn = document.getElementById('joinBtn');
+      btn.disabled = true;
+      try {
+        const r = await JM.joinQuiz(code, name);
+        sessionStorage.setItem('quizPlayer', JSON.stringify({ playerId: r.playerId, name: name, quizName: r.quizName }));
+        location.href = '/pages/Quiz-play.html';
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+      btn.disabled = false;
     }
+
+    document.getElementById('nameBox').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
 
     document.getElementById('joinBtn').addEventListener('click', join);
 

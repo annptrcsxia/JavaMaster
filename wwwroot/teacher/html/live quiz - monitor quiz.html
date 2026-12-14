@@ -114,99 +114,104 @@
   </main>
 
   <script src="/js/api.js"></script>
-  <script>
-    // ===== Sample data (replace with the backend later) =====
-    // Text between `backticks` is shown as code. "correct" is the option index (A = 0).
-    const qid = new URLSearchParams(location.search).get('id');
-    let quiz = null;
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    function toQ(c) {
-      const time = c.timer || 30, text = esc(c.question);
-      if (c.type === 'multiple-choice') return { text, options: c.options.map(esc), correct: c.correct, time };
-      if (c.type === 'true-false') return { text, options: ['True', 'False'], correct: c.answer ? 0 : 1, time };
-      if (c.type === 'matching') return { text, options: [esc(c.pairs.map(p => p.item + ' → ' + p.answer).join(', '))], correct: 0, time };
-      const code = c.parts.map(p => p.blank !== undefined ? '____' : p.text).join('').trim().replace(/\s*\n\s*/g, ' ');
-      return { text: text + ' `' + esc(code) + '`', options: [esc(c.answers.join(', '))], correct: 0, time };
-    }
-    let questions = [];
-    const sampleQuestions = [
-      { text: 'What does `int x = 5 / 2;` store in x?', options: ['2.5', '2', '3', 'It does not compile'], correct: 1 },
-      { text: 'What is the value of `10 % 3`?', options: ['3', '0', '1', '3.33'], correct: 2 },
-      { text: 'Which operator means “and” in Java?', options: ['||', '&&', '!', '=='], correct: 1 }
-    ];
-    const students = ['Joshua Dela Cruz', 'Maria Santos', 'Miguel Torres', 'Janelle Cruz', 'Gab Aquino', 'Angela Reyes',
-      'Paolo Garcia', 'Bianca Ramos', 'Carl Mendoza', 'Denise Flores', 'Ethan Villanueva', 'Faith Navarro']
-      .map(name => ({ name, xp: 0, reached: 0 }));
-    let SECONDS = 30;
-
-    let index, time, counts, waiting, correctOnes, timer, over, order = 0;
+    <script>
     const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const qid = new URLSearchParams(location.search).get('id');
 
-    function startQuestion(i) {
+    let quiz = null, items = [], index = -1, time = 0, SECONDS = 30;
+    let over = false, ended = false, timer = null, polling = false;
+
+    // Live play supports multiple choice and true/false
+    // Choice items show every option. Other types show Correct / Incorrect.
+    const isChoice = c => c.type === 'multiple-choice' || c.type === 'true-false';
+    const optsOf = c => !isChoice(c) ? ['Correct', 'Incorrect'] : (c.type === 'true-false' ? ['True', 'False'] : c.options);
+    const correctOf = c => !isChoice(c) ? 0 : (c.type === 'true-false' ? (c.answer ? 0 : 1) : c.correct);
+    function answerText(c) {
+      if (c.type === 'matching') return c.pairs.map(p => p.item + ' → ' + p.answer).join(',  ');
+      if (c.type === 'fill-blank-code' || c.type === 'drag-drop-code') return c.answers.map((a, i) => (i + 1) + '. ' + a).join('   ');
+      return '';
+    }
+
+    function renderTime() {
+      const t = Math.max(time, 0);
+      $('time').textContent = t;
+      $('fill').style.width = (t / SECONDS * 100) + '%';
+    }
+
+    async function startQuestion(i) {
       clearInterval(timer);
-      index = i; SECONDS = questions[i].time; time = SECONDS; over = false;
-      counts = questions[i].options.map(() => 0);
-      correctOnes = [];
-      waiting = [...students].sort(() => Math.random() - .5);
+      const c = items[i].c;
+      try { await JM.startQuizQuestion(qid, items[i].pos); }
+      catch (e) { $('answered').textContent = e.message; return; }
 
-      const q = questions[i];
-      $('count').textContent = `Question ${i + 1} of ${questions.length}`;
+      index = i;
+      SECONDS = c.timer || 30;
+      time = SECONDS;
+      over = false;
+
+      $('count').textContent = `Question ${i + 1} of ${items.length}`;
       $('badge').textContent = '● Live';
       $('badge').classList.remove('done');
-      $('question').innerHTML = q.text.replace(/`(.*?)`/g, '<code>$1</code>');
-      $('options').innerHTML = q.options.map((o, n) =>
-        `<div class="option"><div class="bar"></div><span class="letter">${'ABCD'[n]}</span><span>${o}</span><b>0</b></div>`).join('');
-      $('nextBtn').textContent = i < questions.length - 1 ? 'Next question' : 'Finish quiz';
+      $('question').textContent = c.question;
+      $('options').innerHTML = optsOf(c).map((o, n) =>
+        `<div class="option"><div class="bar"></div><span class="letter">${'ABCD'[n]}</span><span>${esc(o)}</span><b>0</b></div>`).join('');
+      $('nextBtn').textContent = 'Reveal answer';
       $('endBtn').hidden = false;
       $('endBtn').textContent = 'End quiz';
-      render();
+      renderTime();
       timer = setInterval(tick, 1000);
+      poll();
     }
 
-    // Every second, a few pretend students answer
-    function tick() {
+    async function tick() {
       time--;
-      const q = questions[index];
-      let n = Math.min(waiting.length, Math.floor(Math.random() * 3));
-      while (n--) {
-        const student = waiting.pop();
-        const pick = Math.random() < .55 ? q.correct : Math.floor(Math.random() * q.options.length);
-        counts[pick]++;
-        if (pick === q.correct) correctOnes.push(student);
-      }
-      if (time <= 0 || !waiting.length) reveal();
-      else render();
+      renderTime();
+      if (time <= 0) { reveal(); return; }
+      poll();
     }
 
-    // Show the correct answer and give XP
-    function reveal() {
-      if (over) return;
+    async function poll() {
+      if (polling) return;
+      polling = true;
+      let allIn = false;
+      try {
+        const s = await JM.quizLive(qid);
+        $('answered').textContent = `${s.answered} of ${s.players} answered`;
+        [...$('options').children].forEach((el, n) => {
+          const k = s.counts[n] || 0;
+          el.querySelector('b').textContent = k;
+          el.querySelector('.bar').style.width = (s.answered ? k / s.answered * 100 : 0) + '%';
+        });
+        $('board').innerHTML = s.board.map((p, n) =>
+          `<li><i>${n + 1}</i>${esc(p.name)}<small>${p.score} XP</small></li>`).join('');
+        allIn = s.players > 0 && s.answered >= s.players;
+      } catch (e) {}
+      polling = false;
+      if (allIn && !over) reveal();
+    }
+
+    async function reveal() {
+      if (over || index < 0) return;
       over = true;
       clearInterval(timer);
-      correctOnes.forEach(s => { s.xp += 100; s.reached = ++order; });
-      $('options').children[questions[index].correct].classList.add('correct');
-      render();
+      try { await JM.revealQuizQuestion(qid); } catch (e) {}
+      $('options').children[correctOf(items[index].c)].classList.add('correct');
+      if (!isChoice(items[index].c)) {
+        const line = document.createElement('div');
+        line.style.cssText = 'font-size:20px;color:#f0b429;margin-top:10px;overflow-wrap:anywhere';
+        line.textContent = 'Answer: ' + answerText(items[index].c);
+        $('question').appendChild(line);
+      }
+      $('nextBtn').textContent = index < items.length - 1 ? 'Next question' : 'Finish quiz';
+      await poll();
     }
 
-    function render() {
-      const total = students.length - waiting.length;
-      $('time').textContent = time;
-      $('fill').style.width = (time / SECONDS * 100) + '%';
-      $('answered').textContent = `${total} of ${students.length} answered`;
-      [...$('options').children].forEach((el, n) => {
-        el.querySelector('b').textContent = counts[n];
-        el.querySelector('.bar').style.width = (total ? counts[n] / total * 100 : 0) + '%';
-      });
-      // Highest XP first; a tie goes to whoever reached it first
-      $('board').innerHTML = [...students]
-        .sort((a, b) => b.xp - a.xp || a.reached - b.reached)
-        .slice(0, 5)
-        .map((s, n) => `<li><i>${n + 1}</i>${s.name}<small>${s.xp} XP</small></li>`).join('');
-    }
-
-    function finish() {
-      reveal();
-      JM.setQuizStatus(qid, 'fin').catch(() => {});
+    async function finish() {
+      clearInterval(timer);
+      if (!over) await reveal();
+      ended = true;
+      try { await JM.setQuizStatus(qid, 'fin'); } catch (e) {}
       $('badge').textContent = 'Ended';
       $('badge').classList.add('done');
       $('nextBtn').textContent = 'Back to overview';
@@ -214,27 +219,27 @@
     }
 
     $('nextBtn').addEventListener('click', () => {
-      if ($('nextBtn').textContent === 'Back to overview') {
-        location.href = '/pages/Loading-screen.html?to=overview&id=' + encodeURIComponent(qid);
-      } else if (index < questions.length - 1) {
-        reveal();
-        startQuestion(index + 1);
-      } else finish();
+      if (ended) { location.href = '/pages/Loading-screen.html?to=overview&id=' + encodeURIComponent(qid); return; }
+      if (!over) { reveal(); return; }
+      if (index < items.length - 1) startQuestion(index + 1);
+      else finish();
     });
 
     // Click twice to end, so it isn't ended by accident
     $('endBtn').addEventListener('click', () => {
-      if ($('endBtn').textContent === 'End quiz') {
-        $('endBtn').textContent = 'Click again to end';
-      } else finish();
+      if ($('endBtn').textContent === 'End quiz') $('endBtn').textContent = 'Click again to end';
+      else finish();
     });
 
     (async () => {
       try { quiz = await JM.quiz(qid); }
       catch (e) { location.replace('/teacher/html/live-quizzes.html'); return; }
-      questions = quiz.cards.map(toQ);
-      if (!questions.length) return;
       $('title').textContent = quiz.name;
+      items = quiz.cards.map((c, pos) => ({ c, pos }));
+      if (!items.length) {
+        $('count').textContent = 'This quiz has no items.';
+        return;
+      }
       startQuestion(0);
     })();
   </script>

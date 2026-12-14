@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Java Master - Live Quiz</title>
+  <link rel="icon" href="/logo/java-master-logo.png" type="image/png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --orange: #f7931e; --cream: #f0e0cb; --cream-edge: #b79f84; --teal: #177481; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #f6ebde;
+      background:
+        radial-gradient(ellipse 40% 45% at 92% 100%, rgba(170, 145, 108, .5), transparent 70%),
+        radial-gradient(ellipse 55% 60% at 18% 8%, rgba(190, 92, 40, .5), transparent 70%),
+        #140e0c;
+    }
+
+    .wrap { width: min(760px, 100%); margin: 0 auto; padding: 20px 16px 48px; }
+
+    .bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .bar img { height: 44px; }
+    #stats { color: #e9b48f; }
+
+    .card {
+      padding: 28px;
+      border-radius: 22px;
+      background: rgba(58, 44, 41, .92);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+    }
+
+    .card h1 { font-size: 30px; margin-bottom: 10px; }
+    .card p { color: #c9b8ad; font-size: 18px; line-height: 1.4; }
+
+    .timer { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .track { flex: 1; height: 10px; border-radius: 99px; background: #1c1412; overflow: hidden; }
+    .fill { height: 100%; width: 100%; border-radius: 99px; background: var(--orange); transition: width 1s linear; }
+    #time { min-width: 2ch; text-align: right; font-size: 26px; font-weight: 700; }
+
+    h2 { font-size: 26px; line-height: 1.4; margin-bottom: 20px; overflow-wrap: anywhere; }
+
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 14px 16px;
+      border: 3px solid transparent;
+      border-radius: 16px;
+      background: var(--cream);
+      box-shadow: 0 5px 0 var(--cream-edge);
+      color: #3a2418;
+      font: 600 19px 'Inter', sans-serif;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .opt:disabled { cursor: default; }
+    .opt:not(:disabled):hover { background: #fff8ee; }
+    .opt.picked { border-color: #e0632f; }
+    .opt.right { border-color: #3dbb7b; box-shadow: 0 5px 0 #2f9a63; }
+    .opt.wrong { border-color: #e0352e; box-shadow: 0 5px 0 #a82822; }
+    .opt.dim { opacity: .55; }
+
+    .opt i {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #3a2418;
+      color: var(--cream);
+      font-style: normal;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .opt span { overflow-wrap: anywhere; }
+
+    #note { min-height: 26px; margin-top: 8px; font-size: 19px; font-weight: 600; color: #e9b48f; }
+
+    .mt { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+    .mt-btn {
+      min-height: 56px;
+      padding: 10px 14px;
+      border: 3px solid transparent;
+      border-radius: 14px;
+      background: var(--cream);
+      box-shadow: 0 5px 0 var(--cream-edge);
+      color: #3a2418;
+      font: 600 17px 'Inter', sans-serif;
+      text-align: center;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+    .mt-btn:disabled { cursor: default; }
+    .mt-btn.picked { border-color: #4a9be0; }
+    .mt-btn.pair-0 { background: #ffe9a3; box-shadow: 0 5px 0 #e0b84a; }
+    .mt-btn.pair-1 { background: #e3ccff; box-shadow: 0 5px 0 #a97be0; }
+    .mt-btn.pair-2 { background: #ffd2a8; box-shadow: 0 5px 0 #e0975a; }
+    .mt-btn.pair-3 { background: #b8efe3; box-shadow: 0 5px 0 #5fbfaa; }
+    .mt-btn.pair-4 { background: #ffc4e6; box-shadow: 0 5px 0 #e070b0; }
+    .mt-btn.pair-5 { background: #e6dcc0; box-shadow: 0 5px 0 #b8a878; }
+    .mt-btn.pair-6 { background: #d9dde6; box-shadow: 0 5px 0 #98a0b4; }
+    .mt-btn.pair-7 { background: #d8b8c8; box-shadow: 0 5px 0 #a67a90; }
+
+    .code {
+      margin: 0 0 14px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: #1b2036;
+      color: #e6e9f2;
+      font: 500 15px/2 ui-monospace, Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      user-select: none;
+    }
+
+    .blank {
+      min-width: 90px;
+      height: 28px;
+      margin: 0 3px;
+      padding: 0 8px;
+      border: 2px solid var(--cream-edge);
+      border-radius: 6px;
+      background: var(--cream);
+      color: #3a2418;
+      font: 600 13px 'Inter', sans-serif;
+      text-align: center;
+      outline: none;
+    }
+    .blank:focus { border-color: #4a9be0; }
+    .blank:disabled { opacity: .8; }
+
+    .slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      height: 28px;
+      margin: 0 3px;
+      padding: 0 10px;
+      border: 2px dashed var(--cream-edge);
+      border-radius: 6px;
+      background: var(--cream);
+      color: #3a2418;
+      font: 600 13px 'Inter', sans-serif;
+      vertical-align: middle;
+    }
+    .slot.filled { border-style: solid; }
+    .slot.grab { cursor: grab; touch-action: none; }
+    .slot.over { border-color: #4a9be0; }
+    .slot.dragging { opacity: .35; }
+
+    .tray { display: flex; flex-wrap: wrap; gap: 10px; min-height: 52px; margin-bottom: 14px; }
+    .chip {
+      padding: 10px 18px;
+      border: 2px solid var(--cream-edge);
+      border-radius: 12px;
+      background: var(--cream);
+      box-shadow: 0 4px 0 var(--cream-edge);
+      color: #3a2418;
+      font: 600 15px 'Inter', sans-serif;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .chip.off { opacity: .5; cursor: default; }
+    .chip.dragging { opacity: .35; }
+    .chip.ghost {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 200;
+      box-shadow: 0 10px 18px rgba(0, 0, 0, .4);
+    }
+
+    .lock {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      padding: 14px;
+      border: 0;
+      border-radius: 14px;
+      background: #c8662d;
+      box-shadow: 0 6px 0 #8a421d;
+      color: #fff;
+      font: 700 19px 'Inter', sans-serif;
+      cursor: pointer;
+    }
+    .lock:disabled { background: #7a5a4e; box-shadow: 0 6px 0 #53392f; cursor: not-allowed; }
+
+    @media (max-width: 560px) { .mt { grid-template-columns: 1fr 1fr; } }
+
+    .btn {
+      display: inline-block;
+      margin-top: 22px;
+      padding: 14px 26px;
+      border-radius: 12px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="bar">
+      <img src="/logo/horizontal-logo-javamaster.png" alt="Java Master">
+      <span id="stats"></span>
+    </header>
+
+    <section class="card" id="wait">
+      <h1 id="waitTitle">You're in!</h1>
+      <p id="waitText">Waiting for the teacher to start…</p>
+    </section>
+
+    <section class="card" id="play" hidden>
+      <div class="timer"><div class="track"><div class="fill" id="fill"></div></div><b id="time"></b></div>
+      <h2 id="q"></h2>
+      <div id="opts"></div>
+      <p id="note" role="status"></p>
+    </section>
+
+    <section class="card" id="end" hidden>
+      <h1>Quiz ended</h1>
+      <p id="endText"></p>
+      <a class="btn" href="/pages/Join Quiz.html">Join another quiz</a>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+    <script>
+    const $ = id => document.getElementById(id);
+
+    let me = null;
+    try { me = JSON.parse(sessionStorage.getItem('quizPlayer')); } catch (e) {}
+    if (!me) location.replace('/pages/Join Quiz.html');
+
+    let lastKey = '';
+    let busy = false;
+    let timerId = null;
+    let curQ = null;
+    let draft = null;
+
+    const isChoice = q => q.type === 'multiple-choice' || q.type === 'true-false';
+    const isClosed = q => q.answered || q.revealed || q.timeLeft <= 0;
+
+    function show(which) {
+      ['wait', 'play', 'end'].forEach(id => { $(id).hidden = id !== which; });
+    }
+
+    function stats(s) {
+      $('stats').textContent = s.name + '  |  ' + s.score + ' XP  |  Rank ' + s.rank + ' of ' + s.players;
+    }
+
+    function noteFor(q) {
+      if (q.revealed) {
+        if (!q.answered) return 'No answer.' + (isChoice(q) ? '' : ' Answer: ' + q.answerText);
+        if (q.wasCorrect) return 'Correct! +100 XP';
+        return 'Not quite.' + (isChoice(q) ? '' : ' Answer: ' + q.answerText);
+      }
+      if (q.answered) return 'Answer locked in. Waiting for the others…';
+      if (q.timeLeft <= 0) return "Time's up. Waiting for the teacher…";
+      return '';
+    }
+
+    // ---------- multiple choice + true/false ----------
+    function drawChoice(q, closed, box) {
+      q.options.forEach((text, n) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'opt';
+        b.disabled = closed;
+        const letter = document.createElement('i');
+        letter.textContent = 'ABCD'[n];
+        const label = document.createElement('span');
+        label.textContent = text;
+        b.append(letter, label);
+
+        if (q.choice === n) b.classList.add('picked');
+        if (q.revealed) {
+          if (n === q.correct) b.classList.add('right');
+          else if (q.choice === n) b.classList.add('wrong');
+          else b.classList.add('dim');
+        }
+        b.addEventListener('click', () => answer(q.index, n));
+        box.appendChild(b);
+      });
+    }
+
+    async function answer(index, choice) {
+      try { await JM.answerQuiz(me.playerId, index, choice); }
+      catch (e) { $('note').textContent = e.message; }
+      tick();
+    }
+
+    // ---------- shared: lock in button ----------
+    function complete(q) {
+      const d = draft;
+      if (q.type === 'matching') return Object.keys(d.pairs).length === q.items.length;
+      if (q.type === 'fill-blank-code')
+        return Array.from({ length: q.blanks }, (_, i) => d.answers[i]).every(a => a && a.trim());
+      return Array.from({ length: q.blanks }, (_, i) => d.placed[i] ?? null).every(c => c !== null);
+    }
+
+    function submitBtn(q, closed) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'submit';
+      b.className = 'lock';
+      b.textContent = q.answered ? 'Answer locked in' : 'Lock in answer';
+      b.disabled = closed || !complete(q);
+      b.addEventListener('click', () => sendAnswer(q));
+      return b;
+    }
+
+    function updateSubmit() {
+      const b = $('submit');
+      if (b && curQ) b.disabled = isClosed(curQ) || !complete(curQ);
+    }
+
+    async function sendAnswer(q) {
+      const d = draft;
+      let payload;
+      if (q.type === 'matching')
+        payload = { pairs: Object.keys(d.pairs).map(l => ({ item: q.items[l], answer: q.matches[d.pairs[l]] })) };
+      else if (q.type === 'fill-blank-code')
+        payload = { answers: Array.from({ length: q.blanks }, (_, i) => d.answers[i] || '') };
+      else
+        payload = { answers: Array.from({ length: q.blanks }, (_, i) => q.chips[d.placed[i]]) };
+
+      try { await JM.answerQuiz(me.playerId, q.index, 0, payload); }
+      catch (e) { $('note').textContent = e.message; }
+      tick();
+    }
+
+    // ---------- matching ----------
+    function matchClick(side, i) {
+      if (isClosed(curQ)) return;
+      const d = draft;
+      let left;
+      if (side === 'L') left = d.pairs[i] !== undefined ? i : undefined;
+      else {
+        const k = Object.keys(d.pairs).find(l => d.pairs[l] === i);
+        left = k === undefined ? undefined : Number(k);
+      }
+
+      if (left !== undefined) { delete d.pairs[left]; d.pending = null; }
+      else if (!d.pending || d.pending.side === side) d.pending = { side, i };
+      else {
+        const l = side === 'L' ? i : d.pending.i;
+        const r = side === 'R' ? i : d.pending.i;
+        d.pairs[l] = r;
+        d.pending = null;
+      }
+      drawBody();
+    }
+
+    function drawMatch(q, closed, box) {
+      const d = draft;
+      const wrap = document.createElement('div');
+      wrap.className = 'mt';
+      q.items.forEach((_, row) => {
+        [['L', q.items[row]], ['R', q.matches[row]]].forEach(([side, text]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mt-btn';
+          b.textContent = text;
+          b.disabled = closed;
+
+          let left;
+          if (side === 'L') left = d.pairs[row] !== undefined ? row : undefined;
+          else {
+            const k = Object.keys(d.pairs).find(l => d.pairs[l] === row);
+            left = k === undefined ? undefined : Number(k);
+          }
+          if (left !== undefined) b.classList.add('pair-' + (left % 8));
+          else if (d.pending && d.pending.side === side && d.pending.i === row) b.classList.add('picked');
+
+          b.addEventListener('click', () => matchClick(side, row));
+          wrap.appendChild(b);
+        });
+      });
+      box.appendChild(wrap);
+      box.appendChild(submitBtn(q, closed));
+    }
+
+    // ---------- fill in the blanks + drag and drop ----------
+    const firstEmpty = q => {
+      for (let b = 0; b < q.blanks; b++) if ((draft.placed[b] ?? null) === null) return b;
+      return -1;
+    };
+
+    function attachDrag(ed, tray, q) {
+      const down = e => {
+        const src = e.target.closest('.chip, .slot.grab');
+        if (!src || e.button > 0) return;
+        e.preventDefault();
+        const chip = Number(src.dataset.chip);
+        const fromBlank = src.classList.contains('slot');
+        const sx = e.clientX, sy = e.clientY;
+        let ghost = null, moved = false, over = null;
+
+        const move = ev => {
+          if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+          if (!moved) {
+            moved = true;
+            ghost = document.createElement('div');
+            ghost.className = 'chip ghost';
+            ghost.textContent = q.chips[chip];
+            document.body.appendChild(ghost);
+            src.classList.add('dragging');
+          }
+          ghost.style.left = ev.clientX + 'px';
+          ghost.style.top = ev.clientY + 'px';
+          const t = document.elementFromPoint(ev.clientX, ev.clientY);
+          const drop = t && t.closest('.slot');
+          if (over && over !== drop) over.classList.remove('over');
+          over = drop || null;
+          if (over) over.classList.add('over');
+        };
+
+        const up = () => {
+          document.removeEventListener('pointermove', move);
+          document.removeEventListener('pointerup', up);
+          document.removeEventListener('pointercancel', up);
+          if (ghost) ghost.remove();
+          const d = draft;
+          if (!moved) {
+            if (fromBlank) d.placed[Number(src.dataset.b)] = null;
+            else { const b = firstEmpty(q); if (b !== -1) d.placed[b] = chip; }
+          } else if (over) {
+            const b = Number(over.dataset.b);
+            const from = d.placed.indexOf(chip);
+            const displaced = d.placed[b] ?? null;
+            d.placed[b] = chip;
+            if (from !== -1 && from !== b) d.placed[from] = displaced;
+          } else if (fromBlank) {
+            d.placed[Number(src.dataset.b)] = null;
+          }
+          drawBody();
+        };
+
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', up);
+        document.addEventListener('pointercancel', up);
+      };
+      ed.addEventListener('pointerdown', down);
+      tray.addEventListener('pointerdown', down);
+    }
+
+    function drawCode(q, closed, box) {
+      const d = draft;
+      const drag = q.type === 'drag-drop-code';
+      const ed = document.createElement('pre');
+      ed.className = 'code';
+
+      q.parts.forEach(p => {
+        if (p.blank === undefined) { ed.appendChild(document.createTextNode(p.text)); return; }
+        const b = p.blank;
+
+        if (drag) {
+          const slot = document.createElement('span');
+          slot.className = 'slot';
+          slot.dataset.b = b;
+          const c = d.placed[b] ?? null;
+          if (c !== null) {
+            slot.classList.add('filled');
+            slot.textContent = q.chips[c];
+            if (!closed) { slot.classList.add('grab'); slot.dataset.chip = c; }
+          }
+          ed.appendChild(slot);
+        } else {
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'blank';
+          inp.placeholder = 'Type answer';
+          inp.value = d.answers[b] || '';
+          inp.disabled = closed;
+          inp.autocomplete = 'off';
+          inp.spellcheck = false;
+          const size = () => { inp.style.width = Math.max(90, inp.value.length * 9 + 28) + 'px'; };
+          size();
+          inp.addEventListener('input', () => { d.answers[b] = inp.value; size(); updateSubmit(); });
+          ed.appendChild(inp);
+        }
+      });
+      box.appendChild(ed);
+
+      if (drag) {
+        const tray = document.createElement('div');
+        tray.className = 'tray';
+        q.chips.forEach((text, c) => {
+          if (d.placed.includes(c)) return;
+          const el = document.createElement('div');
+          el.className = 'chip' + (closed ? ' off' : '');
+          el.dataset.chip = c;
+          el.textContent = text;
+          tray.appendChild(el);
+        });
+        box.appendChild(tray);
+        if (!closed) attachDrag(ed, tray, q);
+      }
+
+      box.appendChild(submitBtn(q, closed));
+    }
+
+    // ---------- draw ----------
+    function drawBody() {
+      const q = curQ;
+      const closed = isClosed(q);
+      $('q').textContent = q.text;
+      const box = $('opts');
+      box.replaceChildren();
+
+      if (isChoice(q)) drawChoice(q, closed, box);
+      else if (q.type === 'matching') drawMatch(q, closed, box);
+      else drawCode(q, closed, box);
+
+      $('note').textContent = noteFor(q);
+    }
+
+    function drawQuestion(s) {
+      const q = s.question;
+      curQ = q;
+      if (!draft || draft.index !== q.index)
+        draft = { index: q.index, pairs: {}, pending: null, answers: [], placed: [] };
+
+      $('time').textContent = q.timeLeft;
+      $('fill').style.width = (q.timer ? q.timeLeft / q.timer * 100 : 0) + '%';
+
+      const key = [q.index, q.answered, q.choice, q.revealed, q.timeLeft > 0].join('|');
+      if (key === lastKey) { updateSubmit(); return; }
+      lastKey = key;
+      drawBody();
+    }
+
+    async function tick() {
+      if (busy) return;
+      busy = true;
+      try {
+        const s = await JM.playState(me.playerId);
+        stats(s);
+
+        if (s.status === 'fin') {
+          clearInterval(timerId);
+          $('endText').textContent = 'You finished rank ' + s.rank + ' of ' + s.players + ' with ' + s.score + ' XP.';
+          show('end');
+        } else if (s.question) {
+          show('play');
+          drawQuestion(s);
+        } else {
+          show('wait');
+          $('waitTitle').textContent = "You're in, " + s.name + '!';
+          $('waitText').textContent = s.status === 'live'
+            ? 'Get ready. The first question is coming…'
+            : 'Waiting for the teacher to start ' + s.quizName + '…';
+        }
+      } catch (e) {
+        if (e.status === 404) {
+          sessionStorage.removeItem('quizPlayer');
+          location.replace('/pages/Join Quiz.html');
+        }
+      }
+      busy = false;
+    }
+
+    if (me) {
+      tick();
+      timerId = setInterval(tick, 1000);
+    }
+  </script>
+</body>
+</html>

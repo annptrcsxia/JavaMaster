@@ -15,7 +15,12 @@ public class Quiz
     public string Code { get; set; } = "";            // 6 digits, students enter this
     public DateTime? ScheduledAt { get; set; }
     public DateTime? FinishedAt { get; set; }
-    public bool IsArchived { get; set; }
+        public bool IsArchived { get; set; }
+
+    // Live play state
+    public int CurrentIndex { get; set; } = -1;       // item Position being played, -1 = none yet
+    public DateTime? QuestionStartedAt { get; set; }
+    public bool Revealed { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

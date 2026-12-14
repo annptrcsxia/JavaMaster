@@ -33,6 +33,7 @@ public class AppDbContext : DbContext
     public DbSet<Quiz> Quizzes => Set<Quiz>();
     public DbSet<QuizItem> QuizItems => Set<QuizItem>();
     public DbSet<QuizPlayer> QuizPlayers => Set<QuizPlayer>();
+    public DbSet<QuizAnswer> QuizAnswers => Set<QuizAnswer>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -137,6 +138,12 @@ public class AppDbContext : DbContext
             e.Property(q => q.Code).HasMaxLength(6);
             e.HasIndex(q => q.OwnerUserId);
             e.HasIndex(q => q.Code).IsUnique();
+        });
+
+        b.Entity<QuizAnswer>(e =>
+        {
+            e.HasIndex(a => new { a.PlayerId, a.ItemPosition }).IsUnique();
+            e.HasIndex(a => new { a.QuizId, a.ItemPosition });
         });
 
         b.Entity<QuizPlayer>(e =>

@@ -51,5 +51,10 @@ const JM = {
     quizPlayers:   (id)              => api('/quizzes/' + id + '/players'),
 
     joinQuiz:      (code, name)      => api('/play/join', { method: 'POST', body: JSON.stringify({ code, name }) }),
-    playState:     (playerId)        => api('/play/' + playerId + '/state')
+    playState:     (playerId)        => api('/play/' + playerId + '/state'),
+    answerQuiz:    (playerId, index, choice, answer) => api('/play/' + playerId + '/answer', { method: 'POST', body: JSON.stringify({ index, choice: choice || 0, answer }) }),
+
+    startQuizQuestion:  (id, index)  => api('/quizzes/' + id + '/question', { method: 'POST', body: JSON.stringify({ index }) }),
+    revealQuizQuestion: (id)         => api('/quizzes/' + id + '/reveal', { method: 'POST' }),
+    quizLive:           (id)         => api('/quizzes/' + id + '/live')
 };
