@@ -18,6 +18,28 @@ public class PlayController : ControllerBase
     public record JoinRequest(string? Code, string? Name);
     public record AnswerRequest(int Index, int Choice, JsonElement? Answer);
 
+    // Preview card before joining
+    [HttpGet("preview/{code}")]
+    public async Task<IActionResult> Preview(string code)
+    {
+        var clean = (code ?? "").Trim();
+        var row = await _db.Quizzes
+            .Where(q => q.Code == clean && !q.IsArchived)
+            .Select(q => new { q.Name, q.CoverNumber, q.Status, Types = q.Items.Select(i => i.Type).ToList() })
+            .FirstOrDefaultAsync();
+        if (row == null) return NotFound(new { error = "No quiz matches that code." });
+        if (row.Status == "fin") return BadRequest(new { error = "This quiz already ended." });
+
+        var set = row.Types.ToHashSet();
+        return Ok(new
+        {
+            name = row.Name,
+            cover = row.CoverNumber,
+            items = row.Types.Count,
+            types = GameRules.DeckQuestionTypes.Where(set.Contains).ToArray()
+        });
+    }
+
     // Student enters code + name
     [HttpPost("join")]
     public async Task<IActionResult> Join([FromBody] JoinRequest req)
