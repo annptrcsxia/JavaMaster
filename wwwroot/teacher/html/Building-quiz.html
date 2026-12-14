@@ -216,6 +216,7 @@
 
 <button type="button" class="make-blank" id="makeBlank" hidden>+ Make blank</button>
 
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.js"></script>
 <script src="/js/api.js"></script>
 <script>
 /* ---------- Question types ---------- */
@@ -1633,6 +1634,7 @@ async function startPublish() {
 }
 
 function closeDone() {
+    stopConfetti();
     $('doneModal').classList.remove('on');
     $('pubBack').focus();
 }
@@ -1656,6 +1658,32 @@ function syncPubBtn() {
     $('pubBtn').querySelector('.pub-btn-text').textContent = published ? 'Save' : 'Publish';
 }
 
+/* ---------- Confetti for a newly created quiz ---------- */
+const CONFETTI_COLORS = ['#c8662d', '#f0b429', '#167a8a', '#3dbb7b', '#f1e3d8'];
+const CONFETTI_MS = 1500;   // how long the side cannons keep firing
+let confettiFrame = 0;
+
+function celebrate() {
+    if (typeof confetti !== 'function') return;   // library did not load: the pop-up still works
+    const base = { colors: CONFETTI_COLORS, zIndex: 100, disableForReducedMotion: true };
+
+    // one big burst from the middle
+    confetti({ ...base, particleCount: 120, spread: 80, startVelocity: 45, origin: { y: 0.6 } });
+
+    // then a short stream from both sides
+    const end = Date.now() + CONFETTI_MS;
+    (function frame() {
+        confetti({ ...base, particleCount: 3, angle: 60, spread: 55, origin: { x: 0, y: 0.65 } });
+        confetti({ ...base, particleCount: 3, angle: 120, spread: 55, origin: { x: 1, y: 0.65 } });
+        if (Date.now() < end) confettiFrame = requestAnimationFrame(frame);
+    })();
+}
+
+function stopConfetti() {
+    cancelAnimationFrame(confettiFrame);
+    if (typeof confetti === 'function') confetti.reset();
+}
+
 function showDone(kind) {
     const c = DONE_COPY[kind];
     $('doneTitle').textContent = c.title;
@@ -1667,6 +1695,7 @@ function showDone(kind) {
     $('doneView').textContent = 'View quiz';
     $('doneModal').classList.add('on');
     $('doneView').focus();
+    if (kind === 'created') celebrate();   // not for "Changes saved!"
 }
 
 function viewQuiz() {
