@@ -219,6 +219,32 @@
       }
     }
 
+    .step {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: #120d0b;
+    }
+    .step[hidden], .step-box[hidden] { display: none; }
+    .step-box { position: relative; z-index: 1; width: min(560px, 100%); text-align: center; }
+    .step-title { margin-bottom: 22px; font-size: 20px; font-weight: 700; }
+    .pv-card { overflow: hidden; border-radius: 22px; background: #3a2c29; text-align: left; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+    .pv-card img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+    .pv-body { padding: 18px 22px 20px; }
+    .pv-body h2 { font-size: 24px; margin-bottom: 10px; overflow-wrap: anywhere; }
+    .pv-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pv-tags span { padding: 5px 14px; border-radius: 99px; background: #6b3414; color: #ebcca4; font-size: 12px; font-weight: 500; }
+    .pv-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 18px; }
+    .pv-btn { padding: 11px 24px; border: 1px solid #5a463a; border-radius: 10px; background: transparent; color: #f6ebde; font: 600 15px 'Inter', sans-serif; cursor: pointer; }
+    .pv-btn.teal { background: #177481; border-color: #177481; }
+    .pv-btn:disabled { opacity: .6; cursor: default; }
+    .step-input { width: 100%; height: 62px; padding: 0 20px; border: 3px solid transparent; border-radius: 16px; background: var(--cream); box-shadow: 0 6px 0 var(--cream-edge); color: #3a2418; font: 600 22px 'Inter', sans-serif; outline: none; }
+    .step-input:focus { background: #fff8ee; border-color: #e0632f; }
+    .step-msg { min-height: 24px; margin-top: 14px; color: #e9b48f; font-size: 16px; }
+
     .code.shake {
       animation: shake .4s;
     }
@@ -236,7 +262,7 @@
     .join {
       position: absolute;
       left: calc(155 * var(--u));
-      top: calc(790 * var(--u));
+      top: calc(672 * var(--u));
       width: calc(228 * var(--u));
       height: calc(76 * var(--u));
       border: 0;
@@ -266,7 +292,7 @@
     .msg {
       position: absolute;
       left: calc(155 * var(--u));
-      top: calc(910 * var(--u));
+      top: calc(790 * var(--u));
       width: calc(760 * var(--u));
       font-size: calc(21 * var(--u));
       line-height: 1.35;
@@ -409,11 +435,37 @@
       <input class="code-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 6 of 6">
     </div>
 
-    <input class="name-box" id="nameBox" maxlength="30" autocomplete="off" placeholder="Your name" aria-label="Your name">
     <button type="button" class="join" id="joinBtn">Join quiz</button>
     <p class="msg" id="joinMsg" role="status" aria-live="polite"></p>
 
   </main>
+
+  <div class="step" id="step" hidden>
+    <div class="bg" aria-hidden="true"></div>
+    <section class="step-box" id="preview" hidden>
+      <p class="step-title">You are about to take this quiz</p>
+      <div class="pv-card">
+        <img id="pvCover" alt="">
+        <div class="pv-body">
+          <h2 id="pvName"></h2>
+          <div class="pv-tags" id="pvTags"></div>
+          <div class="pv-actions">
+            <button type="button" class="pv-btn teal" id="pvJoin">Join Quiz</button>
+            <button type="button" class="pv-btn" id="pvClose">Close</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step-box" id="nameStep" hidden>
+      <p class="step-title">Enter your name:</p>
+      <input class="step-input" id="nameBox" maxlength="30" autocomplete="off" aria-label="Your name">
+      <div class="pv-actions">
+        <button type="button" class="pv-btn teal" id="nameGo">Proceed</button>
+      </div>
+      <p class="step-msg" id="nameMsg" role="status"></p>
+    </section>
+  </div>
 
   <script src="/js/api.js"></script>
   <script>
@@ -482,28 +534,67 @@
       joinWithCode(code);
     }
 
-    async function joinWithCode(code) {
-      const nameBox = document.getElementById('nameBox');
-      const name = nameBox.value.trim();
-      if (!name) {
-        msg.textContent = 'Type your name.';
-        nameBox.focus();
-        return;
-      }
+    const $ = id => document.getElementById(id);
+    const TYPE_LABELS = {
+      'multiple-choice': 'Multiple Choice',
+      'true-false': 'True or False',
+      'matching': 'Matching Type',
+      'fill-blank-code': 'Fill in the Blanks Code',
+      'drag-drop-code': 'Drag and Drop Code'
+    };
+    let pendingCode = '';
 
-      const btn = document.getElementById('joinBtn');
-      btn.disabled = true;
+    function showStep(which) {
+      $('step').hidden = !which;
+      $('preview').hidden = which !== 'preview';
+      $('nameStep').hidden = which !== 'name';
+      if (which === 'name') { $('nameBox').value = ''; $('nameMsg').textContent = ''; $('nameBox').focus(); }
+      if (which === 'preview') $('pvJoin').focus();
+    }
+
+    // Step 1: code is valid, show the quiz preview
+    async function joinWithCode(code) {
+      msg.textContent = '';
+      $('joinBtn').disabled = true;
       try {
-        const r = await JM.joinQuiz(code, name);
-        sessionStorage.setItem('quizPlayer', JSON.stringify({ playerId: r.playerId, name: name, quizName: r.quizName }));
-        location.href = '/pages/Quiz-play.html';
+        const p = await JM.quizPreview(code);
+        pendingCode = code;
+        $('pvCover').src = '/cover/cover ' + p.cover + '.jpg';
+        $('pvName').textContent = p.name;
+        const tags = $('pvTags');
+        tags.replaceChildren();
+        [p.items + (p.items === 1 ? ' Item' : ' Items')]
+          .concat(p.types.map(t => TYPE_LABELS[t] || t))
+          .forEach(t => { const s = document.createElement('span'); s.textContent = t; tags.appendChild(s); });
+        showStep('preview');
       } catch (e) {
         msg.textContent = e.message;
       }
-      btn.disabled = false;
+      $('joinBtn').disabled = false;
     }
 
-    document.getElementById('nameBox').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+    // Step 2: enter name
+    $('pvJoin').addEventListener('click', () => showStep('name'));
+    $('pvClose').addEventListener('click', () => showStep(null));
+
+    // Step 3: join, go to the waiting room
+    async function proceed() {
+      const name = $('nameBox').value.trim();
+      if (!name) { $('nameMsg').textContent = 'Type your name.'; $('nameBox').focus(); return; }
+      $('nameGo').disabled = true;
+      try {
+        const r = await JM.joinQuiz(pendingCode, name);
+        sessionStorage.setItem('quizPlayer', JSON.stringify({ playerId: r.playerId, name: name, quizName: r.quizName }));
+        location.href = '/pages/Quiz-play.html';
+        return;
+      } catch (e) {
+        $('nameMsg').textContent = e.message;
+      }
+      $('nameGo').disabled = false;
+    }
+    $('nameGo').addEventListener('click', proceed);
+    $('nameBox').addEventListener('keydown', e => { if (e.key === 'Enter') proceed(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !$('step').hidden) showStep(null); });
 
     document.getElementById('joinBtn').addEventListener('click', join);
 

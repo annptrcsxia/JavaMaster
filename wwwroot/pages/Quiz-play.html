@@ -218,6 +218,10 @@
       font-weight: 700;
       text-decoration: none;
     }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .actions .btn { margin-top: 0; border: 2px solid var(--teal); }
+    .actions .btn.outline { background: transparent; border-color: #5a463a; color: #f6ebde; }
   </style>
 </head>
 <body>
@@ -242,7 +246,10 @@
     <section class="card" id="end" hidden>
       <h1>Quiz ended</h1>
       <p id="endText"></p>
-      <a class="btn" href="/pages/Join Quiz.html">Join another quiz</a>
+      <div class="actions">
+        <a class="btn" href="/pages/Join Quiz.html">Join another quiz</a>
+        <a class="btn outline" href="/pages/Home.html">Go back to home</a>
+      </div>
     </section>
   </main>
 
