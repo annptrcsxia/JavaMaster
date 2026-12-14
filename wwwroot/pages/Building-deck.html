@@ -1634,6 +1634,7 @@ async function startPublish() {
 }
 
 function closeDone() {
+    stopConfetti();
     $('doneModal').classList.remove('on');
     $('pubBack').focus();
 }
