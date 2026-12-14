@@ -48,12 +48,18 @@ public class ShopController : ControllerBase
         var item = await _db.ShopItems.FirstOrDefaultAsync(s => s.Code == req.Code && s.IsActive);
         if (item == null) return NotFound(new { error = "Item not found." });
 
+        // A price is server data, but a zero or negative value is a bad row,
+        // not a freebie: "user.Coins -= price" would hand out coins instead of
+        // charging them, so the purchase is refused while the row is wrong.
+        var price = req.PackSize == 5 ? item.Price5Pack : item.Price10Pack;
+        if (price < 0)
+            return BadRequest(new { error = "This item is not for sale right now." });
+
         // Every purchase for one player runs one at a time. Without this, two
         // purchases can read the same coin total and only one charge is saved.
         await using var tx = await _db.Database.BeginTransactionAsync();
         var user = await UserRowLock.AcquireAsync(_db, _me);
 
-        var price = req.PackSize == 5 ? item.Price5Pack : item.Price10Pack;
         if (user.Coins < price)
             return BadRequest(new { error = "Not enough coins.", needed = price, coins = user.Coins });
 

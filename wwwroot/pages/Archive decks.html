@@ -61,6 +61,12 @@
                     <p class="archive-empty-hint">Decks you archive from the Lobby will show up here.</p>
                     <a href="Lobby.html" class="create-deck-btn archive-back-btn">Go back to Lobby</a>
                 </div>
+
+                <div class="decks-empty archive-empty" id="decksErrorState" hidden>
+                    <p class="archive-empty-text">Could not load your archived decks.</p>
+                    <p class="archive-empty-hint" id="decksErrorText">Check your connection, then try again.</p>
+                    <button type="button" class="create-deck-btn archive-back-btn" id="retryDecksBtn">Try again</button>
+                </div>
             </section>
         </div>
     </main>
@@ -70,7 +76,7 @@
     <div class="modal-card">
         <img src="/icons/error-message.png" alt="alert" class="modal-icon">
         <h2 class="modal-title" id="deleteTitle">Delete Deck</h2>
-        <p class="modal-text">Are you sure you want to delete?<br>This action cannot be undone.</p>
+        <p class="modal-text" id="deleteText">Are you sure you want to delete?<br>This action cannot be undone.</p>
         <div class="modal-actions">
             <button type="button" class="modal-btn keep-btn" id="keepBtn">No, Keep it.</button>
             <button type="button" class="modal-btn hold-btn" id="holdDeleteBtn">
@@ -108,6 +114,8 @@
 
     const $ = id => document.getElementById(id);
     let decks = [];       // archived decks only
+    let loadFailed = false;   // the list request failed, so "empty" would be misleading
+    let loadErrorMessage = '';
     let openMenu = null;  // { btn, panel }
 
     function el(tag, cls, text) {
@@ -135,8 +143,18 @@
             const list = await JM.decks();
             return Array.isArray(list) ? list : [];
         } catch (e) {
-            return [];
+            console.error('Could not load archived decks', e);
+            loadErrorMessage = (e && e.status && e.message) || '';
+            return null;
         }
+    }
+
+    // null means the request failed, so the page must not claim the list is empty.
+    async function refreshDecks() {
+        const list = await loadDecks();
+        loadFailed = list === null;
+        decks = loadFailed ? [] : list.filter(d => d.isArchived);
+        render();
     }
 
     /* ---------- three dots menu ---------- */
@@ -193,7 +211,7 @@
         const restoreItem = menuItem('Restore', '/icons/archive.png');
         restoreItem.addEventListener('click', () => { closeMenus(); restoreDeck(deck.id); });
         const deleteItem = menuItem('Delete', '/icons/trash.png');
-        deleteItem.addEventListener('click', () => { closeMenus(); openDeleteModal(deck); });
+        deleteItem.addEventListener('click', () => { closeMenus(); openDeleteModal(deck, menuBtn); });
         panel.append(restoreItem, deleteItem);
         menuBtn.addEventListener('click', e => toggleMenu(menuBtn, panel, e.detail === 0));
 
@@ -220,8 +238,12 @@
         const grid = $('decksGrid');
         grid.innerHTML = '';
         decks.forEach(d => grid.appendChild(deckCard(d)));
-        $('decksGrid').hidden = decks.length === 0;
-        $('decksEmptyState').hidden = decks.length > 0;
+        $('decksGrid').hidden = loadFailed || decks.length === 0;
+        $('decksEmptyState').hidden = loadFailed || decks.length > 0;
+        $('decksErrorState').hidden = !loadFailed;
+        if (loadFailed) {
+            $('decksErrorText').textContent = loadErrorMessage || 'Check your connection, then try again.';
+        }
     }
 
     /* ---------- snackbar ---------- */
@@ -252,14 +274,17 @@
 
     /* ---------- delete modal (hold to delete) ---------- */
     let pendingDeck = null;
+    let pendingTrigger = null;   // the menu button to focus again when the modal closes
     let holdTimer = null;
     let shakeTimer = null;
     let deleting = false;   // true once the hold finished: modal can no longer be cancelled
 
-    function openDeleteModal(deck) {
+    function openDeleteModal(deck, trigger) {
         pendingDeck = deck;
+        pendingTrigger = trigger || document.activeElement;
         deleting = false;
         resetHoldButton();
+        $('deleteText').textContent = 'Are you sure you want to delete “' + deck.name + '”? This action cannot be undone.';
         $('keepBtn').disabled = false;
         $('deleteModal').classList.remove('fading');
         $('deleteModal').hidden = false;
@@ -273,6 +298,15 @@
         $('deleteModal').classList.remove('fading');
         pendingDeck = null;
         deleting = false;
+
+        const back = pendingTrigger;
+        pendingTrigger = null;
+        // After a delete the card is gone, so the next card (or the empty state) takes focus.
+        if (back && back.isConnected) back.focus();
+        else {
+            const next = document.querySelector('.deck-menu') || document.querySelector('.archive-back-btn');
+            if (next) next.focus();
+        }
     }
 
     function resetHoldButton() {
@@ -286,6 +320,8 @@
         if (e.type === 'keydown') {
             if (e.key !== ' ' && e.key !== 'Enter') return;
             e.preventDefault();
+        } else if (e.button !== 0) {
+            return;   // primary pointer only: a right-click must not delete anything
         }
         resetHoldButton();
         $('holdDeleteBtn').classList.add('holding');
@@ -379,10 +415,13 @@
         else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
     });
 
-    loadDecks().then(list => {
-        decks = list.filter(d => d.isArchived);
-        render();
+    $('retryDecksBtn').addEventListener('click', async () => {
+        $('retryDecksBtn').disabled = true;
+        await refreshDecks();
+        $('retryDecksBtn').disabled = false;
     });
+
+    refreshDecks();
 })();
 </script>
 </body>

@@ -51,6 +51,7 @@
     var completion = null;  // the completion payload from the server
     var correcting = false; // true while the learner is fixing a wrong answer
     var busy = false;
+    var banks = {};         // question id -> the shuffled arrange-tokens bank
 
     /* ------------------------------------------------------------- helpers */
     var $ = function (id) { return document.getElementById(id); };
@@ -72,6 +73,7 @@
     function setPref(k, v) {
         try { localStorage.setItem(k, v); } catch (e) { }
         if (k === 'backgroundMusicEnabled') { v ? playBg() : $('bgMusic').pause(); }
+        savePref(k, v);
     }
     function playBg() {
         if (!pref('backgroundMusicEnabled')) return;
@@ -86,6 +88,74 @@
         if (!pref('soundEffectsEnabled')) return;
         var a = $(id); a.currentTime = 0; a.play().catch(function () { });
     }
+
+    /*
+      The account stores the sound settings, so a lesson played on another
+      device sounds the same. localStorage is only the copy this page uses to
+      start the audio before the account answers, and to keep working offline.
+    */
+    function prefPatch(k, v) {
+        if (k === 'backgroundMusicEnabled') return { musicOn: v };
+        if (k === 'soundEffectsEnabled') return { sfxOn: v };
+        return null;
+    }
+
+    var prefNotes = {};   // key -> the message to keep on screen, if any
+
+    function refreshPrefNote() {
+        var message = '';
+        Object.keys(prefNotes).forEach(function (k) {
+            if (!message && prefNotes[k]) message = prefNotes[k];
+        });
+        var el = $('prefNote');
+        if (!el) return;
+        el.textContent = message;
+        el.hidden = !message;
+    }
+
+    /*
+      One save per setting at a time, with only the newest value waiting behind
+      it. A burst of clicks therefore cannot land on the server out of order,
+      and the last value the learner picked is the one that is stored.
+    */
+    var prefSaves = {};   // key -> { busy: false, next: null }
+
+    function savePref(k, v) {
+        if (!prefPatch(k, v) || typeof JM === 'undefined' || !JM.savePreferences) return;
+        var save = prefSaves[k] || (prefSaves[k] = { busy: false, next: null });
+        if (save.busy) { save.next = v; return; }
+        sendPref(k, v, save);
+    }
+
+    function sendPref(k, v, save) {
+        save.busy = true;
+        JM.savePreferences(prefPatch(k, v)).then(function () {
+            prefNotes[k] = '';
+            refreshPrefNote();
+        }).catch(function (err) {
+            // Not fatal: the choice already works in this browser, so say that
+            // instead of silently undoing it.
+            console.error('Could not save the sound setting', err);
+            prefNotes[k] = 'Saved on this device only. Could not reach your account.';
+            refreshPrefNote();
+        }).then(function () {
+            save.busy = false;
+            if (save.next !== null) {
+                var next = save.next;
+                save.next = null;
+                sendPref(k, next, save);
+            }
+        });
+    }
+
+    window.addEventListener('jm:preferences-applied', function () {
+        var music = pref('backgroundMusicEnabled');
+        $('bgT').checked = music;
+        $('sfxT').checked = pref('soundEffectsEnabled');
+        if (music) playBg();
+        else $('bgMusic').pause();
+    });
+
     function openModal(id) { $(id).classList.add('on'); }
     function closeModal(id) { $(id).classList.remove('on'); }
     document.querySelectorAll('.modal').forEach(function (m) {
@@ -120,16 +190,23 @@
         return ids;
     }
 
-    function bankOf(p, type) {
+    function bankOf(p, type, key) {
         var bank = type === 'ArrangeTokens' ? (p.tokens || []) : (p.bank || []);
         if (type !== 'ArrangeTokens') return bank.slice();
-        // The order matters for arrange-tokens, so do not hand them over in order.
-        var shuffled = bank.slice();
-        for (var i = shuffled.length - 1; i > 0; i--) {
+        // The order matters for arrange-tokens, so the tokens are not handed
+        // over in order. They are shuffled once per question: doing it again on
+        // every render would move the chips while the learner is picking them.
+        if (!banks[key]) banks[key] = shuffled(bank);
+        return banks[key].slice();
+    }
+
+    function shuffled(bank) {
+        var copy = bank.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
             var j = Math.floor(Math.random() * (i + 1));
-            var tmp = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = tmp;
+            var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
         }
-        return shuffled;
+        return copy;
     }
 
     function chip(tok) {
@@ -274,7 +351,7 @@
         } else {
             // FillSlots and ArrangeTokens both fill marked places from a bank of tokens.
             body = workspace(renderLines(p.lines || []), true) +
-                '<div class="choices">' + bankOf(p, q.type).map(function (t) {
+                '<div class="choices">' + bankOf(p, q.type, q.id).map(function (t) {
                     var used = Object.keys(slots).some(function (k) { return slots[k] === t; });
                     return '<button class="choice" ' + (used || phase !== 'answer' ? 'disabled' : '') +
                         ' data-token="' + esc(t) + '">' + esc(t) + '</button>';
@@ -576,6 +653,7 @@
     window.setPref = setPref;
 
     /* ---------------------------------------------------------------- boot */
+
     function boot() {
         $('bgT').checked = pref('backgroundMusicEnabled');
         $('sfxT').checked = pref('soundEffectsEnabled');

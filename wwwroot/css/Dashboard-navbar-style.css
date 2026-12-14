@@ -646,6 +646,21 @@ body {
     line-height: 1.45;
 }
 
+.jm-logout-icon {
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 14px;
+    object-fit: contain;
+}
+
+.jm-logout-card .jm-logout-error {
+    margin-top: 12px;
+    color: #ff9b86;
+    font-size: 14px;
+}
+.jm-logout-card .jm-logout-error[hidden] { display: none; }
+
 .jm-logout-actions {
     display: flex;
     justify-content: center;

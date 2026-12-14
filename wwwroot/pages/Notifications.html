@@ -65,6 +65,23 @@
             display: none;
         }
 
+        .notifications-error {
+            width: 100%;
+            max-width: 980px;
+            margin: 0 auto 18px;
+            padding: 12px 16px;
+            border: 1px solid rgba(224, 122, 95, 0.55);
+            border-radius: 12px;
+            background: rgba(201, 68, 58, 0.12);
+            color: #f1c7b8;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
+        .notifications-error[hidden] {
+            display: none;
+        }
+
         .header-actions {
             display: flex;
             align-items: center;
@@ -371,6 +388,17 @@
             line-height: 1.5;
         }
 
+        .clear-all-modal-error {
+            margin: -18px 0 28px;
+            color: #f1c7b8;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+
+        .clear-all-modal-error[hidden] {
+            display: none;
+        }
+
         .clear-all-modal-buttons {
             display: flex;
             gap: 15px;
@@ -483,16 +511,19 @@
             </div>
         </div>
 
+        <p class="notifications-error" id="notificationsError" role="alert" hidden></p>
+
         <div class="notifications-container" id="notificationsContainer">
             <!-- Notifications will be dynamically loaded here -->
         </div>
     </main>
 
         <div class="clear-all-modal" id="clearAllModal">
-        <div class="clear-all-modal-content">
-            <h2 class="clear-all-modal-title">Clear All Notifications?</h2>
+        <div class="clear-all-modal-content" role="dialog" aria-modal="true" aria-labelledby="clearAllTitle">
+            <h2 class="clear-all-modal-title" id="clearAllTitle">Clear All Notifications?</h2>
             <p class="clear-all-modal-message">Are you sure you want to clear all notifications? This action cannot be undone.</p>
-            
+            <p class="clear-all-modal-error" id="clearAllError" role="alert" hidden></p>
+
             <div class="clear-all-modal-buttons">
                 <button class="clear-all-btn-modal clear-all-cancel" onclick="cancelClearAll()">Cancel</button>
                 <button class="clear-all-btn-modal clear-all-confirm" onclick="confirmClearAll()">Clear All</button>
@@ -518,76 +549,180 @@
             repair: 'Streak', general: 'Update'
         };
 
-        async function loadNotifications() {
-            const container = document.getElementById('notificationsContainer');
-            const clearBtn = document.getElementById('clearAllBtn');
-            const markAllBtn = document.getElementById('markAllReadBtn');
-            const unreadPill = document.getElementById('unreadPill');
-            try {
-                const notifications = await NotificationManager.getAll();
-                const unread = notifications.filter(n => !n.read).length;
+        const container = document.getElementById('notificationsContainer');
+        const clearBtn = document.getElementById('clearAllBtn');
+        const markAllBtn = document.getElementById('markAllReadBtn');
+        const unreadPill = document.getElementById('unreadPill');
+        const errorLine = document.getElementById('notificationsError');
+        const clearModal = document.getElementById('clearAllModal');
+        const clearModalError = document.getElementById('clearAllError');
 
-                unreadPill.hidden = unread === 0;
-                unreadPill.textContent = unread + ' new';
-                clearBtn.disabled = notifications.length === 0;
-                markAllBtn.disabled = unread === 0;
+        let loadToken = 0;       // drops a load that a newer render overtook
+        let viewRevision = 0;    // counts renders, so an action can tell if one happened
 
-                if (notifications.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <div class="empty-state-icon">🔔</div>
-                            <h2>All caught up</h2>
-                            <p>No new updates right now. New lesson rewards, shop purchases, and streak news will appear here.</p>
-                            <a href="Learn.html">Back to Learn</a>
-                        </div>
-                    `;
-                    return;
-                }
+        function showError(message) {
+            errorLine.textContent = message;
+            errorLine.hidden = false;
+        }
 
-                container.innerHTML = notifications.map(notif => `
-                    <div class="notification-card ${!notif.read ? 'unread' : ''}" data-id="${notif.id}">
-                        <div class="notification-icon">${esc(notif.icon)}</div>
-                        <div class="notification-content">
-                            <p>${esc(notif.message)}</p>
-                            <div class="notification-time">${NotificationManager.formatTime(notif.timestamp)}</div>
-                            <span class="notification-type">${esc(TYPE_NAMES[notif.type] || 'Update')}</span>
-                            <div class="notification-actions">
-                                <button type="button" class="notif-action" data-action="${notif.read ? 'unread' : 'read'}">
-                                    ${notif.read ? 'Mark unread' : 'Mark read'}
-                                </button>
-                                <button type="button" class="notif-action" data-action="delete">Delete</button>
-                            </div>
+        function clearError() {
+            errorLine.textContent = '';
+            errorLine.hidden = true;
+        }
+
+        function renderList(notifications, unread) {
+            const unreadCount = typeof unread === 'number'
+                ? unread
+                : notifications.filter(n => !n.read).length;
+
+            unreadPill.hidden = unreadCount === 0;
+            unreadPill.textContent = unreadCount + ' new';
+            clearBtn.disabled = notifications.length === 0;
+            markAllBtn.disabled = unreadCount === 0;
+            viewRevision++;
+            clearError();
+
+            if (notifications.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔔</div>
+                        <h2>All caught up</h2>
+                        <p>No new updates right now. New lesson rewards, shop purchases, and streak news will appear here.</p>
+                        <a href="Learn.html">Back to Learn</a>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = notifications.map(notif => `
+                <div class="notification-card ${!notif.read ? 'unread' : ''}" data-id="${esc(String(notif.id))}">
+                    <div class="notification-icon">${esc(notif.icon)}</div>
+                    <div class="notification-content">
+                        <p>${esc(notif.message)}</p>
+                        <div class="notification-time">${NotificationManager.formatTime(notif.timestamp)}</div>
+                        <span class="notification-type">${esc(TYPE_NAMES[notif.type] || 'Update')}</span>
+                        <div class="notification-actions">
+                            <button type="button" class="notif-action" data-action="${notif.read ? 'unread' : 'read'}">
+                                ${notif.read ? 'Mark unread' : 'Mark read'}
+                            </button>
+                            <button type="button" class="notif-action" data-action="delete">Delete</button>
                         </div>
                     </div>
-                `).join('');
+                </div>
+            `).join('');
+        }
+
+        async function loadNotifications() {
+            const token = ++loadToken;
+            try {
+                const summary = await NotificationManager.getSummary();
+                if (token !== loadToken) return true;   // a newer render already ran
+                renderList(summary.notifications, summary.unread);
+                return true;
             } catch (e) {
+                if (token !== loadToken) return true;
                 console.error('Could not load notifications', e);
                 unreadPill.hidden = true;
                 clearBtn.disabled = true;
                 markAllBtn.disabled = true;
-                container.innerHTML = '<div class="empty-state"><h2>Could not load notifications</h2><p>Try again in a moment.</p></div>';
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔔</div>
+                        <h2>Could not load notifications</h2>
+                        <p>Check your connection, then try again.</p>
+                        <button type="button" class="clear-all-btn" data-retry>Try again</button>
+                    </div>
+                `;
+                return false;
             }
         }
+
+        // A successful change whose follow-up read failed: the change is saved,
+        // so say that instead of leaving the old list looking untouched.
+        async function refreshAfterSavedChange() {
+            const loaded = await loadNotifications();
+            if (!loaded) {
+                showError('Your change was saved, but the list could not refresh. Reload the page to see it.');
+            }
+        }
+
+        // The notification manager re-reads the account after every change and
+        // on each poll, and passes the result here. Rendering that data keeps
+        // the list, the pill and the bell on the same values without asking the
+        // API again.
+        window.addEventListener('jm:notifications-changed', function (e) {
+            const detail = e.detail || {};
+            if (!Array.isArray(detail.notifications)) return;
+
+            loadToken++;              // a load that started earlier is stale
+            renderList(detail.notifications, detail.unread);
+        });
+
+        let clearModalOpener = null;
 
         document.getElementById('clearAllBtn').addEventListener('click', showClearAllModal);
 
         function showClearAllModal() {
-            document.getElementById('clearAllModal').classList.add('active');
+            clearModalOpener = document.activeElement;
+            clearModalError.textContent = '';
+            clearModalError.hidden = true;
+            clearModal.classList.add('active');
+            clearModal.querySelector('.clear-all-confirm').focus();
+        }
+
+        function closeClearAllModal() {
+            clearModal.classList.remove('active');
+
+            const opener = clearModalOpener;
+            clearModalOpener = null;
+
+            if (opener && !opener.disabled && typeof opener.focus === 'function') {
+                opener.focus();
+                return;
+            }
+
+            // The Clear All button is disabled once the list is empty, so put
+            // focus on the heading instead of losing it with the modal.
+            const title = document.querySelector('.notifications-title h1');
+            if (title) {
+                title.tabIndex = -1;
+                title.focus();
+            }
         }
 
         function cancelClearAll() {
-            document.getElementById('clearAllModal').classList.remove('active');
+            closeClearAllModal();
         }
 
         async function confirmClearAll() {
+            const confirmBtn = clearModal.querySelector('.clear-all-confirm');
+            const revision = viewRevision;
+            confirmBtn.disabled = true;
+
+            let saved;
             try {
-                await NotificationManager.clearAll();
-                await loadNotifications();
-                await NotificationManager.updateBadge();
+                saved = await NotificationManager.clearAll();
             } catch (e) {
                 console.error('Could not clear notifications', e);
+                // Keep the confirmation open so the learner can retry or cancel.
+                clearModalError.textContent = e.message || 'Could not clear your notifications. Try again.';
+                clearModalError.hidden = false;
+                return;
             } finally {
-                document.getElementById('clearAllModal').classList.remove('active');
+                confirmBtn.disabled = false;
+            }
+
+            clearModalError.hidden = true;
+            closeClearAllModal();
+
+            // The manager usually re-rendered the list already. Render here if
+            // it could not, so a cleared list never stays on screen.
+            if (viewRevision === revision) {
+                if (saved && saved.snapshot) {
+                    renderList(saved.snapshot.notifications, saved.snapshot.unread);
+                } else {
+                    await refreshAfterSavedChange();
+                }
             }
         }
 
@@ -595,19 +730,60 @@
             if (e.target === this) cancelClearAll();
         });
 
-        document.getElementById('markAllReadBtn').addEventListener('click', async function () {
-            this.disabled = true;
-            try {
-                await NotificationManager.markAllRead();
-                await loadNotifications();
-                await NotificationManager.updateBadge();
-            } catch (e) {
-                console.error('Could not mark notifications as read', e);
-                this.disabled = false;
+        clearModal.addEventListener('keydown', function (e) {
+            if (e.key !== 'Tab') return;
+
+            const buttons = clearModal.querySelectorAll('button:not([disabled])');
+            if (!buttons.length) return;
+
+            const first = buttons[0];
+            const last = buttons[buttons.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
             }
         });
 
-        document.getElementById('notificationsContainer').addEventListener('click', async function (e) {
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && clearModal.classList.contains('active')) {
+                cancelClearAll();
+            }
+        });
+
+        document.getElementById('markAllReadBtn').addEventListener('click', async function () {
+            const revision = viewRevision;
+            this.disabled = true;
+
+            let saved;
+            try {
+                saved = await NotificationManager.markAllRead();
+            } catch (e) {
+                console.error('Could not mark notifications as read', e);
+                showError(e.message || 'Could not mark your notifications as read. Try again.');
+                this.disabled = false;
+                return;
+            }
+
+            if (viewRevision === revision) {
+                if (saved && saved.snapshot) {
+                    renderList(saved.snapshot.notifications, saved.snapshot.unread);
+                } else {
+                    await refreshAfterSavedChange();
+                }
+            }
+        });
+
+        container.addEventListener('click', async function (e) {
+            const retry = e.target.closest('[data-retry]');
+            if (retry) {
+                retry.disabled = true;
+                await loadNotifications();
+                return;
+            }
+
             const button = e.target.closest('[data-action]');
             if (!button) return;
 
@@ -615,22 +791,33 @@
             if (!card) return;
             const id = Number(card.dataset.id);
             const action = button.dataset.action;
+            const revision = viewRevision;
             card.querySelectorAll('[data-action]').forEach(b => b.disabled = true);
 
+            let saved;
             try {
-                if (action === 'read') await NotificationManager.markRead(id);
-                else if (action === 'unread') await NotificationManager.markUnread(id);
-                else if (action === 'delete') await NotificationManager.deleteOne(id);
-                await loadNotifications();
-                await NotificationManager.updateBadge({ silent: true });
+                if (action === 'read') saved = await NotificationManager.markRead(id);
+                else if (action === 'unread') saved = await NotificationManager.markUnread(id);
+                else if (action === 'delete') saved = await NotificationManager.deleteOne(id);
             } catch (err) {
                 console.error('Could not update the notification', err);
-                card.querySelectorAll('[data-action]').forEach(b => b.disabled = false);
+                if (card.isConnected) {
+                    card.querySelectorAll('[data-action]').forEach(b => b.disabled = false);
+                }
+                showError(err.message || 'Could not update that notification. Try again.');
+                return;
+            }
+
+            if (viewRevision === revision) {
+                if (saved && saved.snapshot) {
+                    renderList(saved.snapshot.notifications, saved.snapshot.unread);
+                } else {
+                    await refreshAfterSavedChange();
+                }
             }
         });
 
         loadNotifications();
-        NotificationManager.updateBadge();
 
         
         // Listen for changes from other tabs/windows

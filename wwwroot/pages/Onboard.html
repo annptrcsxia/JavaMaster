@@ -110,6 +110,8 @@
             gap: 1rem;
             cursor: pointer;
             transition: all 0.3s ease;
+            font-family: inherit;
+            color: inherit;
         }
 
         .purpose-card:hover {
@@ -467,6 +469,9 @@
             cursor: pointer;
             transition: all 0.3s ease;
             text-align: left;
+            font-family: inherit;
+            color: inherit;
+            width: 100%;
         }
 
         .reason-card:hover {
@@ -718,7 +723,9 @@
             color: rgba(255, 255, 255, 0.7);
         }
 
-        button {
+        /* The arrow button next to the name field. Every other button on the
+           page is sized by its own class. */
+        #submitBtn {
             width: 50px;
             height: 50px;
             border: none;
@@ -730,21 +737,29 @@
             align-items: center;
             justify-content: center;
             transition: background 0.3s, color 0.3s;
+            flex-shrink: 0;
         }
 
-        button.active {
+        #submitBtn.active {
             background: black;
             color: white;
             cursor: pointer;
         }
 
-        button.active:hover {
+        #submitBtn.active:hover {
             background: #1a1a1a;
         }
 
-        button svg {
+        #submitBtn svg {
             width: 24px;
             height: 24px;
+        }
+
+        .name-error {
+            margin-top: 1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #ffb3c1;
         }
     </style>
 </head>
@@ -752,7 +767,7 @@
     <div class="container" id="nameSection">
         <h1 id="heading">Before we get started, what should I call you?</h1>
         <div class="input-wrapper">
-            <input type="text" placeholder="Enter your name" id="nameInput">
+            <input type="text" placeholder="Enter your name" id="nameInput" autocomplete="name">
             <button id="submitBtn" disabled>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -760,6 +775,7 @@
                 </svg>
             </button>
         </div>
+        <p class="name-error" id="nameError" role="alert" hidden>Names can be up to 100 characters.</p>
     </div>
 
     <div class="welcome-container" id="welcomeSection">
@@ -771,14 +787,14 @@
     <div class="purpose-container" id="purposeSection">
         <h2 class="purpose-title">What brings you to<br>Java Master?</h2>
         <div class="purpose-options">
-            <div class="purpose-card" data-purpose="self-learning">
+            <button type="button" class="purpose-card" data-purpose="self-learning">
                 <img src="/icons/critical-thinking.png" alt="Self learning">
                 <span class="purpose-card-label">Self learning</span>
-            </div>
-            <div class="purpose-card" data-purpose="college">
+            </button>
+            <button type="button" class="purpose-card" data-purpose="college">
                 <img src="/icons/college.png" alt="College">
                 <span class="purpose-card-label">College</span>
-            </div>
+            </button>
         </div>
         <button class="proceed-btn" id="proceedBtn" disabled>Proceed</button>
     </div>
@@ -849,38 +865,38 @@
     <div class="reason-container" id="reasonSection">
         <h2 class="reason-title">What was the reason<br>why you choose Java<br>Master?</h2>
         <div class="reason-grid">
-            <div class="reason-card" data-reason="improve-coding">
+            <button type="button" class="reason-card" data-reason="improve-coding">
                 <div class="reason-icon">
                     <img src="/icons/browsing.png" alt="Improve coding">
                 </div>
                 <div class="reason-text">
                     To improve my coding skills through hands-on practice and real projects.
                 </div>
-            </div>
-            <div class="reason-card" data-reason="beginner-friendly">
+            </button>
+            <button type="button" class="reason-card" data-reason="beginner-friendly">
                 <div class="reason-icon">
                     <img src="/icons/map-ensign.png" alt="Beginner friendly">
                 </div>
                 <div class="reason-text">
                     Because I needed a beginner-friendly platform that explains Java clearly and visually.
                 </div>
-            </div>
-            <div class="reason-card" data-reason="interactive-learning">
+            </button>
+            <button type="button" class="reason-card" data-reason="interactive-learning">
                 <div class="reason-icon">
                     <img src="/icons/brain.png" alt="Interactive learning">
                 </div>
                 <div class="reason-text">
                     Because I learn best with interactive previews and instant feedback, to keeps me motivated.
                 </div>
-            </div>
-            <div class="reason-card" data-reason="college-prep">
+            </button>
+            <button type="button" class="reason-card" data-reason="college-prep">
                 <div class="reason-icon">
                     <img src="/icons/idea.png" alt="College preparation">
                 </div>
                 <div class="reason-text">
                     To prepare for my college programming course and stay ahead of the lessons.
                 </div>
-            </div>
+            </button>
         </div>
         <button class="reason-proceed-btn" id="reasonProceedBtn" disabled>Proceed</button>
     </div>
@@ -893,6 +909,7 @@
     <script>
         const heading = document.getElementById('heading');
         const nameInput = document.getElementById('nameInput');
+        const nameError = document.getElementById('nameError');
         const submitBtn = document.getElementById('submitBtn');
         const nameSection = document.getElementById('nameSection');
         const welcomeSection = document.getElementById('welcomeSection');
@@ -985,18 +1002,21 @@
         // Extract schools list
         const schools = Object.keys(schoolDatabase).sort();
 
-        // Searchable dropdown functionality
-        function setupSearchableDropdown(input, dropdown, data, isSchool = false) {
-            let selectedValue = '';
+        // The branches of the school that is chosen right now. The school input
+        // swaps this list, and the branch dropdown reads it when it opens.
+        let currentBranches = [];
 
+        // Searchable dropdown functionality
+        function setupSearchableDropdown(input, dropdown, getData, isSchool = false) {
             // Show dropdown on focus
             input.addEventListener('focus', function() {
-                renderDropdown(data);
+                renderDropdown(getData());
                 dropdown.classList.add('active');
             });
 
             // Filter on input
             input.addEventListener('input', function() {
+                const data = getData();
                 const searchTerm = this.value.toLowerCase();
                 const filtered = data.filter(item =>
                     item.toLowerCase().includes(searchTerm)
@@ -1004,12 +1024,27 @@
                 renderDropdown(filtered);
                 dropdown.classList.add('active');
 
-                // Clear branch selection if school input changes
-                if (isSchool && selectedValue !== this.value) {
-                    selectedValue = '';
+                if (!isSchool) return;
+
+                // A school typed in full counts the same as one picked from the
+                // list, so its branches can be used without opening the list.
+                const typed = this.value.trim();
+                const exactMatch = data.find(item => item.toLowerCase() === typed.toLowerCase());
+
+                if (exactMatch) {
+                    if (input.dataset.value !== exactMatch) {
+                        input.dataset.value = exactMatch;
+                        updateBranches(exactMatch);
+                    }
+                } else if (input.dataset.value !== this.value) {
+                    // Clear branch selection if school input changes
+                    input.dataset.value = '';
                     branch.value = '';
                     branch.disabled = true;
                 }
+
+                // Run after the branch field changed, not before
+                checkSchoolFormComplete();
             });
 
             // Render dropdown items
@@ -1026,13 +1061,13 @@
                 // Add click handlers to items
                 dropdown.querySelectorAll('.dropdown-item').forEach(item => {
                         item.addEventListener('click', function() {
-                        selectedValue = this.dataset.value;
-                        input.value = selectedValue;
+                        input.dataset.value = this.dataset.value;
+                        input.value = this.dataset.value;
                         dropdown.classList.remove('active');
 
                         // If school selected, update branches
                         if (isSchool) {
-                            updateBranches(selectedValue);
+                            updateBranches(input.dataset.value);
                         }
 
                         // Trigger the form validation check
@@ -1051,15 +1086,12 @@
 
         // Update branches based on selected school
         function updateBranches(selectedSchool) {
-            const branches = schoolDatabase[selectedSchool] || [];
+            currentBranches = schoolDatabase[selectedSchool] || [];
 
-            if (branches.length > 0) {
+            if (currentBranches.length > 0) {
                 branch.disabled = false;
                 branch.value = '';
                 branch.placeholder = 'Search branch...';
-
-                // Re-initialize branch dropdown with school-specific branches
-                setupBranchDropdown(branches);
             } else {
                 branch.disabled = true;
                 branch.value = '';
@@ -1067,13 +1099,10 @@
             }
         }
 
-        // Setup branch dropdown
-        function setupBranchDropdown(branchData) {
-            setupSearchableDropdown(branch, branchDropdown, branchData, false);
-        }
-
-        // Initialize school dropdown
-        setupSearchableDropdown(schoolName, schoolDropdown, schools, true);
+        // Initialize both dropdowns. The branch list is read on demand, so the
+        // listeners are bound once even when the chosen school changes.
+        setupSearchableDropdown(schoolName, schoolDropdown, () => schools, true);
+        setupSearchableDropdown(branch, branchDropdown, () => currentBranches, false);
 
         // Disable branch initially
         branch.disabled = true;
@@ -1085,6 +1114,7 @@
         }, 1500);
 
         nameInput.addEventListener('input', function() {
+            nameError.hidden = true;
             if (this.value.trim().length > 0) {
                 submitBtn.disabled = false;
                 submitBtn.classList.add('active');
@@ -1097,6 +1127,15 @@
         submitBtn.addEventListener('click', function() {
             if (!this.disabled) {
                 const name = nameInput.value.trim();
+
+                // The profile keeps at most 100 characters for a name, so the
+                // first step stops a name that would fail at the very end.
+                if (name.length > 100) {
+                    nameError.hidden = false;
+                    nameInput.focus();
+                    return;
+                }
+                nameError.hidden = true;
 
                 // Hide name section
                 nameSection.classList.add('hide');
@@ -1157,8 +1196,12 @@
             }
         });
 
-        // Skip button
+        // Skip button: leaving the step also drops what was picked there
         skipBtn.addEventListener('click', function() {
+            yearLevel.value = '';
+            course.value = '';
+            checkCourseFormComplete();
+
             courseSection.classList.add('hide');
 
             setTimeout(() => {
@@ -1181,8 +1224,17 @@
             }
         });
 
-        // Skip school button
+        // Skip school button: leaving the step also drops what was picked there
         skipSchoolBtn.addEventListener('click', function() {
+            schoolName.value = '';
+            schoolName.dataset.value = '';
+            currentBranches = [];
+            branch.value = '';
+            branch.disabled = true;
+            branch.placeholder = 'Select school first';
+            schoolDropdown.classList.remove('active');
+            checkSchoolFormComplete();
+
             schoolSection.classList.add('hide');
 
             setTimeout(() => {
@@ -1249,7 +1301,9 @@
                     await JM.saveProfile(profile);
                 } catch (e) {
                     console.error('Could not save the profile', e);
-                    alert('We could not save your profile. Please check your connection and try again.');
+                    alert(e && e.message
+                        ? e.message
+                        : 'We could not save your profile. Please check your connection and try again.');
                     return;
                 }
 

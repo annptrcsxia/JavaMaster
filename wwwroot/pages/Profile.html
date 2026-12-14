@@ -9,6 +9,80 @@
     <link rel="stylesheet" href="/css/Dashboard-navbar-style.css">
     <link rel="stylesheet" href="/css/Profile-style.css">
     <link rel="stylesheet" href="/css/reference-components.css">
+    <style>
+        /* The avatar choices and the "change picture" control are buttons so
+           they work with the keyboard. These resets keep their current look. */
+        .avatar-edit,
+        .avatar-option {
+            margin: 0;
+            box-sizing: content-box;
+            font: inherit;
+            line-height: 0;
+            appearance: none;
+        }
+
+        .avatar-edit {
+            display: block;
+            border: none;
+        }
+
+        .avatar-option {
+            display: block;
+        }
+
+        .avatar-edit:focus-visible,
+        .avatar-option:focus-visible {
+            outline: 3px solid #e8a43c;
+            outline-offset: 3px;
+        }
+
+        /* Shown only when the profile could not be read from the server. */
+        .profile-load-error {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            max-width: 90vw;
+            margin: 0;
+            padding: 14px 20px;
+            border: 1px solid #7a5530;
+            border-radius: 14px;
+            background: #332b27;
+            color: #f3e6d8;
+            font-size: 15px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+            transform: translateX(-50%);
+        }
+
+        .profile-load-error[hidden] {
+            display: none;
+        }
+
+        .profile-load-retry,
+        .jm-feed-retry {
+            padding: 7px 16px;
+            border: none;
+            border-radius: 10px;
+            background: #c4512f;
+            color: #f6ebe0;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .profile-load-retry:focus-visible,
+        .jm-feed-retry:focus-visible {
+            outline: 3px solid #4a9eff;
+            outline-offset: 2px;
+        }
+
+        .jm-feed-error .jm-feed-retry {
+            margin-top: 6px;
+        }
+    </style>
 </head>
 <body>
     <!-- Sidebar Navigation -->
@@ -124,9 +198,9 @@
             </button>
             <h1 class="page-title">Edit Profile</h1>
 
-            <div class="avatar-edit" id="editAvatar" onclick="showAvatarModal()">
-                <img src="/avatars/Avatar 1.png" alt="Edit Avatar">
-            </div>
+            <button type="button" class="avatar-edit" id="editAvatar" aria-label="Change profile picture" onclick="showAvatarModal()">
+                <img src="/avatars/Avatar 1.png" alt="">
+            </button>
 
             <div class="edit-content">
                 <div class="form-group">
@@ -162,6 +236,12 @@
         </div>
     </main>
 
+    <!-- Shown only when the profile could not be read from the server -->
+    <p class="profile-load-error" id="profileLoadError" role="status" hidden>
+        Could not load your profile.
+        <button type="button" class="profile-load-retry" id="profileLoadRetry">Try again</button>
+    </p>
+
     <!-- Avatar Selection Modal -->
     <div class="modal" id="avatarModal">
         <div class="modal-content">
@@ -172,15 +252,15 @@
             </div>
 
             <div class="avatar-grid" id="avatarGrid">
-                <div class="avatar-option" data-avatar="/avatars/Avatar 1.png"><img src="/avatars/Avatar 1.png" alt="Avatar 1"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 2.png"><img src="/avatars/Avatar 2.png" alt="Avatar 2"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 3.png"><img src="/avatars/Avatar 3.png" alt="Avatar 3"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 4.png"><img src="/avatars/Avatar 4.png" alt="Avatar 4"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 5.png"><img src="/avatars/Avatar 5.png" alt="Avatar 5"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 6.png"><img src="/avatars/Avatar 6.png" alt="Avatar 6"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 7.png"><img src="/avatars/Avatar 7.png" alt="Avatar 7"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 8.png"><img src="/avatars/Avatar 8.png" alt="Avatar 8"></div>
-                <div class="avatar-option" data-avatar="/avatars/Avatar 9.png"><img src="/avatars/Avatar 9.png" alt="Avatar 9"></div>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 1.png"><img src="/avatars/Avatar 1.png" alt="Avatar 1"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 2.png"><img src="/avatars/Avatar 2.png" alt="Avatar 2"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 3.png"><img src="/avatars/Avatar 3.png" alt="Avatar 3"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 4.png"><img src="/avatars/Avatar 4.png" alt="Avatar 4"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 5.png"><img src="/avatars/Avatar 5.png" alt="Avatar 5"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 6.png"><img src="/avatars/Avatar 6.png" alt="Avatar 6"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 7.png"><img src="/avatars/Avatar 7.png" alt="Avatar 7"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 8.png"><img src="/avatars/Avatar 8.png" alt="Avatar 8"></button>
+                <button type="button" class="avatar-option" data-avatar="/avatars/Avatar 9.png"><img src="/avatars/Avatar 9.png" alt="Avatar 9"></button>
             </div>
 
             <div class="modal-buttons">

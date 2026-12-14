@@ -9,6 +9,48 @@
     <link rel="stylesheet" href="/css/Dashboard-navbar-style.css">
     <link rel="stylesheet" href="/css/Shop-style.css">
     <link rel="stylesheet" href="/css/reference-components.css">
+    <style>
+        .shop-status {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 0 0 16px;
+            font-size: 14px;
+            color: var(--shop-muted);
+        }
+        .shop-status[hidden] { display: none; }
+        .shop-retry-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--shop-outline);
+            border-radius: 10px;
+            background: none;
+            color: var(--shop-text);
+            font: inherit;
+            cursor: pointer;
+        }
+        .shop-retry-btn:hover { border-color: var(--shop-accent); }
+        .shop-retry-btn:disabled { opacity: 0.6; cursor: default; }
+        .modal-content { position: relative; }
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: none;
+            border: none;
+            border-radius: 50%;
+            color: var(--shop-muted);
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .modal-close:hover { color: var(--shop-text); }
+        .modal-close:focus-visible { outline: 2px solid var(--shop-select); outline-offset: 2px; }
+    </style>
 </head>
 <body>
     <!-- Sidebar Navigation -->
@@ -26,9 +68,22 @@
             </button>
 
             <div class="dropdown-menu" id="dropdownMenu">
-                <a href="Profile.html" class="dropdown-item"><img src="/icons/profile.png" alt="profile icon">Profile</a>
-                <a href="FAQ.html" class="dropdown-item"><img src="/icons/faq_icon.png" alt="faq icon">FAQ</a>
-                <a href="/" class="dropdown-item logout" id="logoutBtn"><img src="/icons/logout_icon.png" alt="logout icon">Log out</a>
+                <a href="Profile.html" class="dropdown-item" role="menuitem">
+                    <img src="/icons/profile.png" alt="">
+                    Profile
+                </a>
+                <a href="Settings.html" class="dropdown-item" role="menuitem">
+                    <img src="/icons/settings_icon.png" alt="">
+                    Settings
+                </a>
+                <a href="FAQ.html" class="dropdown-item" role="menuitem">
+                    <img src="/icons/faq_icon.png" alt="">
+                    Help
+                </a>
+                <a href="/" class="dropdown-item logout" id="logoutBtn" role="menuitem">
+                    <img src="/icons/logout_icon.png" alt="">
+                    Log out
+                </a>
             </div>
         </div>
     </div>
@@ -44,6 +99,10 @@
         </header>
 
         <section class="shop-section">
+            <p class="shop-status" id="shop-status" role="status" hidden>
+                <span id="shop-status-text">Could not load the shop.</span>
+                <button type="button" class="shop-retry-btn" id="shop-retry">Try again</button>
+            </p>
             <h2 class="section-title">Power ups</h2>
             <div class="powerup-grid">
 
@@ -81,6 +140,7 @@
     <!-- Purchase Modal -->
     <div class="modal-overlay" id="purchase-modal" aria-hidden="true">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <button type="button" class="modal-close" id="modal-close" aria-label="Close">&times;</button>
             <div class="powerup-icon modal-icon">
                 <img id="modal-icon" alt="">
                 <span class="owned-badge" id="modal-owned">0</span>
@@ -123,26 +183,50 @@
         const coinSound = new Audio('/sounds/coins_sound-efx.mp3');
         coinSound.preload = 'auto';
 
+        // Same preference the lesson pages read, so a muted player stays muted.
+        function soundEffectsOn() {
+            try { return localStorage.getItem('soundEffectsEnabled') !== 'false'; } catch (e) { return true; }
+        }
+
         const modal = document.getElementById('purchase-modal');
         const confirmBtn = document.getElementById('confirm-purchase');
         const errorEl = document.getElementById('modal-error');
         const packButtons = [...document.querySelectorAll('.pack-option')];
+        const statusEl = document.getElementById('shop-status');
+        const statusText = document.getElementById('shop-status-text');
+        const retryBtn = document.getElementById('shop-retry');
+        const closeBtn = document.getElementById('modal-close');
 
         let shopData = null;      // the latest answer from /api/shop
         let currentType = null;
         let currentPack = 0;      // 0 = 5 pack, 1 = 10 pack
         let resetTimer = null;
         let buying = false;
+        let lastFocus = null;     // the button that opened the modal
 
         const itemOf = type => shopData.items.find(i => i.code === CODE_OF[type]);
         const priceOf = (item, packIndex) => packIndex === 0 ? item.price5Pack : item.price10Pack;
 
+        function showLoadError(message) {
+            statusText.textContent = message;
+            statusEl.hidden = false;
+        }
+
+        function hideLoadError() {
+            statusEl.hidden = true;
+        }
+
         async function loadShop() {
+            retryBtn.disabled = true;
             try {
                 shopData = await JM.shop();
+                hideLoadError();
                 renderShop();
             } catch (e) {
                 console.error('Could not load the shop', e);
+                showLoadError('Could not load the shop. Check your connection, then try again.');
+            } finally {
+                retryBtn.disabled = false;
             }
         }
 
@@ -184,7 +268,11 @@
         }
 
         function openModal(type) {
-            if (!shopData) return;           // data not loaded yet
+            if (!shopData) {                  // data not loaded yet
+                showLoadError('The shop is still loading. Try again in a moment.');
+                return;
+            }
+            lastFocus = document.activeElement;
             currentType = type;
             const item = itemOf(type);
             const card = document.querySelector(`.powerup-card[data-type="${type}"]`);
@@ -205,12 +293,18 @@
         }
 
         function closeModal() {
+            if (!modal.classList.contains('active')) return;
             modal.classList.remove('active');
             modal.setAttribute('aria-hidden', 'true');
             clearTimeout(resetTimer);
             confirmBtn.classList.remove('shake');
             errorEl.textContent = ''; 
             currentType = null;
+
+            // Put the keyboard back on the button that opened the dialog.
+            const target = lastFocus;
+            lastFocus = null;
+            if (target && document.contains(target)) target.focus();
         }
 
         async function confirmPurchase() {
@@ -230,8 +324,10 @@
                 shopData.coins = result.coins;
                 item.owned = result.owned;
 
-                coinSound.currentTime = 0;
-                coinSound.play().catch(() => {});
+                if (soundEffectsOn()) {
+                    coinSound.currentTime = 0;
+                    coinSound.play().catch(() => {});
+                }
 
                 errorEl.textContent = '';
                 renderShop();
@@ -253,8 +349,33 @@
         packButtons.forEach((b, i) => b.addEventListener('click', () => selectPack(i)));
         confirmBtn.addEventListener('click', confirmPurchase);
         confirmBtn.addEventListener('animationend', () => confirmBtn.classList.remove('shake'));
+        closeBtn.addEventListener('click', closeModal);
+        retryBtn.addEventListener('click', loadShop);
         modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+        // aria-modal is set, so Tab stays inside the dialog while it is open.
+        function trapFocus(e) {
+            const focusables = [...modal.querySelectorAll('button:not(:disabled), a[href]')];
+            if (!focusables.length) return;
+            const first = focusables[0], last = focusables[focusables.length - 1];
+            if (!modal.contains(document.activeElement)) {
+                e.preventDefault();
+                first.focus();
+                return;
+            }
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closeModal(); return; }
+            if (e.key === 'Tab' && modal.classList.contains('active')) trapFocus(e);
+        });
 
         window.addEventListener('pageshow', e => { if (e.persisted) loadShop(); });
 

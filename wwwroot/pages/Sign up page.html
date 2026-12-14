@@ -19,7 +19,7 @@
             justify-content: center;
             align-items: center;
             position: relative;
-            overflow: hidden;
+            overflow: auto;
         }
 
         .background {
@@ -45,7 +45,7 @@
             gap: 0;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
             overflow: hidden;
-            max-height: 560px;
+            margin: auto;
         }
 
         .form-section {
@@ -113,6 +113,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 0;
+            border: none;
+            background: none;
         }
 
         .eye-icon svg {
@@ -281,18 +284,18 @@
 
             <form id="signupForm">
                 <div class="input-group">
-                    <input type="text" id="username" placeholder="Username" required>
+                    <input type="text" id="username" placeholder="Username" autocomplete="username" required>
                     <div class="error-message" id="usernameError">Use letters, numbers, . and _ only</div>
                 </div>
 
                 <div class="input-group">
-                    <input type="password" id="password" placeholder="Enter password" required>
-                    <span class="eye-icon" id="passwordEye">
+                    <input type="password" id="password" placeholder="Enter password" autocomplete="new-password" required>
+                    <button type="button" class="eye-icon" id="passwordEye" aria-label="Show password" aria-pressed="false">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                             <line x1="1" y1="1" x2="23" y2="23"></line>
                         </svg>
-                    </span>
+                    </button>
                     <div class="error-message" id="passwordError">Min 8 chars with letters, numbers & symbols</div>
                     <ul class="pw-rules" id="pwRules" aria-live="polite">
                         <li data-rule="length">8–128 characters</li>
@@ -303,13 +306,13 @@
                 </div>
 
                 <div class="input-group">
-                    <input type="password" id="confirmPassword" placeholder="Confirm password" required>
-                    <span class="eye-icon" id="confirmEye">
+                    <input type="password" id="confirmPassword" placeholder="Confirm password" autocomplete="new-password" required>
+                    <button type="button" class="eye-icon" id="confirmEye" aria-label="Show password" aria-pressed="false">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                             <line x1="1" y1="1" x2="23" y2="23"></line>
                         </svg>
-                    </span>
+                    </button>
                     <div class="error-message" id="confirmError">Passwords don't match</div>
                 </div>
 
@@ -349,18 +352,52 @@
 
         // Username validation (letters, numbers, periods, underscores)
         const usernameRegex = /^[a-zA-Z0-9._]{3,30}$/;
-        
-        // Password validation: 8-128 chars with a letter, a number, and a symbol.
-        // This matches Services/PasswordPolicy.cs on the server (any symbol counts).
-        const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,128}$/;
+
+        // Password validation: 8-128 characters with a letter, a number, and a
+        // symbol. The server checks one UTF-16 unit at a time with char.IsLetter
+        // and char.IsDigit, so the same unit-by-unit test runs here. A character
+        // outside the Basic Multilingual Plane is two units, exactly as the
+        // server counts it.
+        const letterPattern = /^\p{L}$/u;
+        const digitPattern = /^\p{Nd}$/u;
+
+        function hasLetter(value) {
+            for (let i = 0; i < value.length; i++) {
+                if (letterPattern.test(value.charAt(i))) return true;
+            }
+            return false;
+        }
+
+        function hasDigit(value) {
+            for (let i = 0; i < value.length; i++) {
+                if (digitPattern.test(value.charAt(i))) return true;
+            }
+            return false;
+        }
+
+        function hasSymbol(value) {
+            for (let i = 0; i < value.length; i++) {
+                const unit = value.charAt(i);
+                if (!letterPattern.test(unit) && !digitPattern.test(unit)) return true;
+            }
+            return false;
+        }
+
+        function passwordMeetsPolicy(value) {
+            return value.length >= 8
+                && value.length <= 128
+                && hasLetter(value)
+                && hasDigit(value)
+                && hasSymbol(value);
+        }
 
         function updatePasswordRules() {
             const value = password.value;
             const checks = {
                 length: value.length >= 8 && value.length <= 128,
-                letter: /[a-zA-Z]/.test(value),
-                number: /\d/.test(value),
-                symbol: /[^a-zA-Z\d]/.test(value)
+                letter: hasLetter(value),
+                number: hasDigit(value),
+                symbol: hasSymbol(value)
             };
             pwRules.querySelectorAll('[data-rule]').forEach(function (item) {
                 item.classList.toggle('ok', checks[item.dataset.rule] === true);
@@ -369,7 +406,7 @@
 
         function updateSignupState() {
             const valid = usernameRegex.test(username.value.trim())
-                && passwordRegex.test(password.value)
+                && passwordMeetsPolicy(password.value)
                 && confirmPassword.value !== ''
                 && confirmPassword.value === password.value
                 && termsCheckbox.checked;
@@ -377,7 +414,7 @@
         }
 
         username.addEventListener('input', function() {
-            if (this.value && !usernameRegex.test(this.value)) {
+            if (this.value.trim() && !usernameRegex.test(this.value.trim())) {
                 this.classList.add('error');
                 usernameError.classList.add('show');
             } else {
@@ -388,7 +425,7 @@
         });
 
         password.addEventListener('input', function() {
-            if (this.value && !passwordRegex.test(this.value)) {
+            if (this.value && !passwordMeetsPolicy(this.value)) {
                 this.classList.add('error');
                 passwordError.classList.add('show');
             } else {
@@ -424,6 +461,8 @@
         passwordEye.addEventListener('click', function() {
             if (password.type === 'password') {
                 password.type = 'text';
+                this.setAttribute('aria-label', 'Hide password');
+                this.setAttribute('aria-pressed', 'true');
                 this.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -432,6 +471,8 @@
                 `;
             } else {
                 password.type = 'password';
+                this.setAttribute('aria-label', 'Show password');
+                this.setAttribute('aria-pressed', 'false');
                 this.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
@@ -444,6 +485,8 @@
         confirmEye.addEventListener('click', function() {
             if (confirmPassword.type === 'password') {
                 confirmPassword.type = 'text';
+                this.setAttribute('aria-label', 'Hide password');
+                this.setAttribute('aria-pressed', 'true');
                 this.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -452,6 +495,8 @@
                 `;
             } else {
                 confirmPassword.type = 'password';
+                this.setAttribute('aria-label', 'Show password');
+                this.setAttribute('aria-pressed', 'false');
                 this.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
@@ -465,8 +510,8 @@
             e.preventDefault();
 
             // Validate all fields
-            const isUsernameValid = usernameRegex.test(username.value);
-            const isPasswordValid = passwordRegex.test(password.value);
+            const isUsernameValid = usernameRegex.test(username.value.trim());
+            const isPasswordValid = passwordMeetsPolicy(password.value);
             const isConfirmValid = confirmPassword.value === password.value;
             const isTermsChecked = termsCheckbox.checked;
 
@@ -523,6 +568,10 @@
 
         updatePasswordRules();
         updateSignupState();
+
+        window.addEventListener('load', function () {
+            setTimeout(updateSignupState, 300);
+        });
 
             loginLink.addEventListener('click', function(e) {
             e.preventDefault();

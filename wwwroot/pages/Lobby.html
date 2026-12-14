@@ -10,6 +10,47 @@
     <link rel="stylesheet" href="/css/Lobby-style.css">
     <link rel="stylesheet" href="/css/archive-decks.css">
     <link rel="stylesheet" href="/css/reference-components.css">
+    <style>
+        /* Decks that failed to load: the retry stays here until a fetch succeeds. */
+        .deck-load-error {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin: 22px 0 0 4px;
+            color: var(--jmr-muted);
+            font-size: 18px;
+        }
+
+        .deck-load-error[hidden] {
+            display: none;
+        }
+
+        .deck-retry {
+            height: 36px;
+            padding: 0 18px;
+            border: none;
+            border-radius: 18px;
+            background: #2a2420;
+            color: #d9cdc2;
+            font: 500 15px 'Bricolage Grotesque', sans-serif;
+            cursor: pointer;
+        }
+
+        .deck-retry:hover {
+            background: #352d28;
+        }
+
+        .deck-retry:focus-visible {
+            outline: 3px solid #4a9eff;
+            outline-offset: 2px;
+        }
+
+        .deck-retry[disabled] {
+            opacity: .6;
+            cursor: default;
+        }
+    </style>
 </head>
 <body>
     <!-- Sidebar Navigation -->
@@ -68,16 +109,16 @@
                     </div>
                 </section>
 
-                <!-- Live Quiz card -->
+                <!-- Shared deck card: a code from the professor opens their public deck. -->
                 <section class="live-quiz-card">
                     <div class="live-quiz-info">
-                        <h2 class="live-quiz-title">Live Quiz</h2>
-                        <p class="live-quiz-desc">Join a live quiz hosted by your professor.</p>
+                        <h2 class="live-quiz-title">Shared Deck</h2>
+                        <p class="live-quiz-desc">Enter the code your professor shared to study their deck.</p>
                     </div>
 
-                    <img src="/icons/live quiz.png" alt="Live Quiz" class="live-quiz-img">
+                    <img src="/icons/live quiz.png" alt="Shared deck" class="live-quiz-img">
 
-                    <a href="/pages/Join Quiz.html" class="enter-code-btn" id="enterClassCodeBtn">Enter class code</a>
+                    <a href="/pages/Join Quiz.html" class="enter-code-btn" id="enterClassCodeBtn">Enter deck code</a>
                 </section>
             </div>
 
@@ -86,7 +127,7 @@
                 <div class="decks-head">
                     <h2 class="lobby-heading">Your Decks</h2>
 
-                    <!-- Shown once the user has decks. New Deck opens the loading screen, then Building deck. Sort does nothing yet. -->
+                    <!-- Shown once the user has decks. New Deck opens the builder. -->
                     <div class="decks-tools" id="decksTools" hidden>
                         <a href="/pages/Building-deck.html" class="deck-tool" id="newDeckBtn"><span class="deck-tool-plus" aria-hidden="true">+</span>New Deck</a>
                         <div class="sort-wrap">
@@ -108,8 +149,14 @@
                 <div class="decks-grid" id="decksGrid" hidden></div>
                 <p class="deck-search-empty" id="deckSearchEmpty" hidden></p>
 
+                <!-- A failed load is not the same as an empty account. -->
+                <div class="deck-load-error" id="deckLoadError" role="status" hidden>
+                    <span>Could not load your decks. Check your connection and try again.</span>
+                    <button type="button" class="deck-retry" id="retryDecksBtn">Retry</button>
+                </div>
+
                 <!-- Empty state (show when the user has no decks) -->
-                <div class="decks-empty" id="decksEmptyState">
+                <div class="decks-empty" id="decksEmptyState" hidden>
                     <img src="/icons/letter.png" alt="No Decks Yet" class="decks-empty-img">
                     <h3 class="decks-empty-title">No Decks Yet</h3>
                     <p class="decks-empty-text">You haven’t created any decks yet, start your first one now.</p>
@@ -152,13 +199,19 @@
     let openMenu = null;      // { btn, panel } of the menu that is open right now
 
     async function loadDecks() {
-        try {
-            const list = await api('/decks');
-            return Array.isArray(list) ? list.filter(d => d && d.id && Array.isArray(d.cards)) : [];
-        } catch (e) {
-            console.error('Could not load the decks', e);
-            return [];
-        }
+        const list = await api('/decks');
+        return Array.isArray(list) ? list.filter(d => d && d.id && Array.isArray(d.cards)) : [];
+    }
+
+    /* A failed load must not look like "no decks yet". */
+    function showLoadError() {
+        decks = [];
+        $('deckLoadError').hidden = false;
+        $('decksEmptyState').hidden = true;
+        $('decksTools').hidden = true;
+        $('decksGrid').hidden = true;
+        $('deckSearchEmpty').hidden = true;
+        $('archivedLinkWrap').hidden = true;
     }
 
     /* ---------- snackbar ---------- */
@@ -324,7 +377,16 @@
     }
 
     async function render() {
-        const all = await loadDecks();
+        let all;
+        try {
+            all = await loadDecks();
+        } catch (e) {
+            console.error('Could not load the decks', e);
+            showLoadError();
+            return;
+        }
+
+        $('deckLoadError').hidden = true;
         decks = all.filter(d => !d.isArchived);
         $('decksEmptyState').hidden = decks.length > 0;
         $('decksTools').hidden = decks.length === 0;
@@ -334,6 +396,14 @@
     }
 
     /* ---------- events ---------- */
+    // The retry button sits in the error row, so it stays until the decks load.
+    $('retryDecksBtn').addEventListener('click', async () => {
+        const btn = $('retryDecksBtn');
+        btn.disabled = true;
+        await render();
+        btn.disabled = false;
+    });
+
     $('sortBtn').addEventListener('click', e => toggleMenu($('sortBtn'), $('sortMenu'), e.detail === 0));
     $('sortMenu').addEventListener('click', e => {
         const b = e.target.closest('[data-sort]');

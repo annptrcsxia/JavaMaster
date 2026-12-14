@@ -12,7 +12,7 @@
 
 <header class="topbar">
     <a class="back" href="/teacher/html/live-quizzes.html"><img src="/icons/goback.png" alt="Back to Live Quizzes"></a>
-    <input class="deck-title" id="deckTitle" type="text" value="Untitled Quiz" maxlength="40" autocomplete="off" aria-label="Quiz name">
+    <input class="deck-title" id="deckTitle" type="text" value="Untitled Quiz" maxlength="30" autocomplete="off" aria-label="Quiz name">
     <button type="button" class="publish-btn" id="publishBtn" disabled title="Add at least one item to publish">Publish</button>
 </header>
 
@@ -362,6 +362,11 @@ document.addEventListener('keydown', e => {
 $('deckTitle').addEventListener('focus', e => e.target.select());
 $('deckTitle').addEventListener('blur', e => {
     if (!e.target.value.trim()) e.target.value = 'Untitled Quiz';
+});
+// The header and the publish screen edit the same name, so keep them together.
+$('deckTitle').addEventListener('input', e => {
+    $('pubName').value = e.target.value.slice(0, MAX_DECK_NAME);
+    updateCount();
 });
 
 /* ---------- Multiple choice items ---------- */
@@ -1638,7 +1643,6 @@ function closeDone() {
     $('pubBack').focus();
 }
 
-const QUIZ_LIST_URL = '/teacher/html/live-quizzes.html';
 const DONE_COPY = {
     created: { title: 'Quiz created!',  text: 'Your quiz is saved and ready to host live.', icon: '/icons/stamp.png' },
     saved:   { title: 'Changes saved!', text: 'Your changes are saved and your quiz is up to date.', icon: '/icons/save.png' }
@@ -1680,7 +1684,11 @@ buildGallery();
 $('doneView').addEventListener('click', viewQuiz);
 $('publishBtn').addEventListener('click', showPublish);
 $('pubBack').addEventListener('click', showBuild);
-$('pubName').addEventListener('input', () => { updateCount(); $('pubMsg').textContent = ''; });
+$('pubName').addEventListener('input', () => {
+    $('deckTitle').value = $('pubName').value.trim() ? $('pubName').value.slice(0, MAX_DECK_NAME) : 'Untitled Quiz';
+    updateCount();
+    $('pubMsg').textContent = '';
+});
 $('pubCoverBtn').addEventListener('click', openGallery);
 $('galClose').addEventListener('click', closeGallery);
 $('galSave').addEventListener('click', saveCover);
@@ -1698,11 +1706,35 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Edit an existing quiz: Building-quiz.html?id=<quiz id> ---------- */
+const OVERVIEW_URL = '/teacher/html/Quiz-overview.html';
+
+function showBootError(message) {
+    const empty = $('emptyState');
+    empty.hidden = false;
+    empty.querySelector('h1').textContent = 'Could not open the builder';
+    empty.querySelector('p').textContent = message;
+    $('addCardBtn').disabled = true;
+    $('typeChip').disabled = true;
+    $('publishBtn').disabled = true;
+    $('publishBtn').title = message;
+    $('pubBtn').disabled = true;
+}
+
 async function loadForEdit() {
     const id = new URLSearchParams(location.search).get('id');
     if (!/^\d+$/.test(id || '')) return;
     let q;
-    try { q = await JM.quiz(id); } catch (e) { location.replace(QUIZ_LIST_URL); return; }
+    try { q = await JM.quiz(id); }
+    catch (e) {
+        if (e && e.status === 404) showBootError('This quiz was not found, or it is not yours.');
+        else if (e && e.status === 403) showBootError('Teacher access only.');
+        else showBootError('Could not open this quiz. Check your connection and reload the page.');
+        return;
+    }
+    if (q.status === 'live') {
+        location.replace(OVERVIEW_URL + '?id=' + encodeURIComponent(q.id) + '&notice=live');
+        return;
+    }
     currentQuizId = q.id;
 
     cards.length = 0;
@@ -1727,16 +1759,28 @@ async function loadForEdit() {
 }
 
 /* ---------- Init ---------- */
-buildTimer();
-buildOptions();
-syncForm();
-buildTf();
-syncTf();
-resetMt();
-resetFb();
-renderType();
-renderCards();
-loadForEdit();
+(async function boot() {
+    let me;
+    try {
+        if (!window.JMTeacher || typeof JMTeacher.requireRole !== 'function') throw new Error('Teacher tools did not load.');
+        me = await JMTeacher.requireRole();
+    } catch (err) {
+        showBootError('Could not load your teacher account. Reload the page to try again.');
+        return;
+    }
+    if (!me) return;
+
+    buildTimer();
+    buildOptions();
+    syncForm();
+    buildTf();
+    syncTf();
+    resetMt();
+    resetFb();
+    renderType();
+    renderCards();
+    loadForEdit().catch(() => showBootError('Could not open this quiz. Check your connection and reload the page.'));
+})();
 </script>
 </body>
 </html>

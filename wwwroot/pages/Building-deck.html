@@ -7,6 +7,25 @@
 <link rel="icon" href="/logo/java-master-logo.webp" type="image/webp">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/Building-deck-style.css">
+<style>
+    /* Shown when ?id= cannot be opened; the button matches .add-card. */
+    .load-error-link {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 10px 24px;
+        border: 1.5px solid #8f5f2a;
+        border-radius: 14px;
+        background: #2f2621;
+        color: #d8923f;
+        font-size: 16px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .load-error-link:hover {
+        background: #3a2f28;
+    }
+</style>
 </head>
 <body>
 
@@ -31,6 +50,12 @@
         <div class="empty" id="emptyState">
             <h1>Add your first card</h1>
             <p>Click “+ Add card”, then choose a question type.</p>
+        </div>
+
+        <div class="empty" id="loadError" hidden>
+            <h1>This deck could not be opened</h1>
+            <p id="loadErrorText">Check the link and try again.</p>
+            <a class="load-error-link" href="/pages/Lobby.html">Go back to the Lobby</a>
         </div>
 
         <div class="mc-form" id="mcForm" hidden>
@@ -229,6 +254,7 @@ const $ = id => document.getElementById(id);
 let current = null;      // type used for the card being built
 let picked = null;       // type highlighted in the pop-up, not applied yet
 let lastFocus = null;    // element to return focus to when the pop-up closes
+let loadFailed = false;  // the deck in the address could not be opened, so nothing may be added or published
 
 /* ---------- Type chip & left panel ---------- */
 function renderType() {
@@ -236,7 +262,7 @@ function renderType() {
     $('typeText').textContent = t ? t.chip : 'Select question type';
     $('typeX').hidden = !t;
     $('typeChip').setAttribute('aria-label', t ? 'Question type: ' + t.chip + '. Change type' : 'Select question type');
-    $('emptyState').hidden = !!t;
+    $('emptyState').hidden = !!t || loadFailed;
     $('mcForm').hidden = current !== 'multiple-choice';
     $('tfForm').hidden = current !== 'true-false';
     $('mtForm').hidden = current !== 'matching';
@@ -326,6 +352,7 @@ function refreshModal() {
 }
 
 function openModal() {
+    if (loadFailed) return;
     if (editingId === null && cards.length >= MAX_CARDS) return;
     lastFocus = document.activeElement;
     picked = current;
@@ -566,12 +593,14 @@ function buildConfirm(id) {
 function renderCards() {
     $('cardCount').textContent = cards.length;
     const full = cards.length >= MAX_CARDS;
-    $('addCardBtn').disabled = full;
+    $('addCardBtn').disabled = full || loadFailed;
     $('addCardBtn').title = full ? 'A deck can have at most ' + MAX_CARDS + ' cards.' : '';
-    $('typeChip').disabled = full && editingId === null;
+    $('typeChip').disabled = (full && editingId === null) || loadFailed;
     syncPublish();
-    $('publishBtn').disabled = cards.length < MIN_CARDS;
-    $('publishBtn').title = cards.length < MIN_CARDS ? 'Add at least ' + MIN_CARDS + ' card' + (MIN_CARDS > 1 ? 's' : '') + ' to publish' : 'Publish this deck';
+    $('publishBtn').disabled = loadFailed || cards.length < MIN_CARDS;
+    $('publishBtn').title = loadFailed ? 'This deck could not be opened.'
+        : cards.length < MIN_CARDS ? 'Add at least ' + MIN_CARDS + ' card' + (MIN_CARDS > 1 ? 's' : '') + ' to publish'
+        : 'Publish this deck';
     const list = $('cardList');
     list.innerHTML = '';
     cards.forEach((c, idx) => {
@@ -1433,7 +1462,7 @@ let galPending = null;    // cover picked in the gallery, not saved yet
 let pubShare = 'public';  // 'public' or 'private'
 
 function syncPublish() {
-    const ok = cards.length >= MIN_CARDS;
+    const ok = !loadFailed && cards.length >= MIN_CARDS;
     const verb = published ? 'Save' : 'Publish';
     $('publishBtn').textContent = verb;
     $('publishBtn').disabled = !ok;
@@ -1460,13 +1489,15 @@ function updateCount() {
 }
 
 function showPublish() {
-    if ($('publishBtn').disabled) return;
+    if (loadFailed || $('publishBtn').disabled) return;
     closeConfirm();
     renderPubTags();
     const title = $('deckTitle').value.trim();
     if (!$('pubName').value && title && title !== 'Untitled Deck') $('pubName').value = title.slice(0, MAX_DECK_NAME);
     updateCount();
-    $('pubMsg').textContent = '';
+    $('pubMsg').textContent = activeFormDraft()
+        ? 'The card in the editor is not saved yet, so it will not be part of this publish.'
+        : '';
     document.querySelector('.topbar').hidden = true;
     document.querySelector('.workspace').hidden = true;
     $('pubView').hidden = false;
@@ -1565,7 +1596,7 @@ async function publishDeck(details) {
 
 async function startPublish() {
     const btn = $('pubBtn');
-    if (btn.disabled) return;
+    if (loadFailed || btn.disabled) return;
     const name = $('pubName').value.trim();
     if (!name) { $('pubMsg').textContent = 'Enter a deck name.'; $('pubName').focus(); return; }
     if (pubCover === null) { $('pubMsg').textContent = 'Choose a cover image.'; return; }
@@ -1618,8 +1649,22 @@ function snapshot() {
     return JSON.stringify({ cards: cards, name: $('pubName').value.trim(), cover: pubCover, share: pubShare });
 }
 
+// A card that is typed into but not saved yet is unsaved work too.
+function activeFormDraft() {
+    if (current === null) return false;
+    if ($('qText').value.trim() || $('tfText').value.trim() ||
+        $('mtText').value.trim() || $('fbText').value.trim()) return true;
+    if ([...document.querySelectorAll('.opt-input')].some(i => i.value.trim())) return true;
+    if ([...$('mtRows').children].some(r =>
+        r.querySelector('.mt-item').value.trim() || r.querySelector('.mt-match').value.trim())) return true;
+    if (fbBlanks().length || fbPlain().trim() || decoys.some(d => d.trim())) return true;
+    return tfAnswer !== null;
+}
+
 // Before the first publish any card counts as unsaved. After that, only a change since the last publish or save does.
 function hasUnsaved() {
+    if (loadFailed) return false;
+    if (activeFormDraft()) return true;
     return published ? snapshot() !== savedSnapshot : cards.length > 0;
 }
 
@@ -1683,12 +1728,32 @@ document.addEventListener('keydown', e => {
 
 
 /* ---------- Editing an existing deck (?id=) ---------- */
+// A failed load (deleted deck, another account's deck, offline) must not leave a
+// blank builder behind, because publishing from here would create a second deck.
+function showLoadError(message) {
+    loadFailed = true;
+    currentDeckId = null;
+    $('loadErrorText').textContent = message;
+    $('loadError').hidden = false;
+    $('emptyState').hidden = true;
+    $('deckTitle').readOnly = true;
+    $('publishBtn').disabled = true;
+    $('publishBtn').title = 'This deck could not be opened.';
+    $('addCardBtn').disabled = true;
+    $('typeChip').disabled = true;
+}
+
 async function loadExistingDeck() {
     const id = new URLSearchParams(location.search).get('id');
     if (!id) return;
 
     try {
         const deck = await api('/decks/' + encodeURIComponent(id));
+        // Only the owner may edit. A public deck from another account opens read-only.
+        if (!deck || deck.isOwner === false) {
+            showLoadError('You can only edit decks that belong to you.');
+            return;
+        }
         currentDeckId = deck.id;
         published = true;
         pubCover = deck.cover;
@@ -1701,8 +1766,9 @@ async function loadExistingDeck() {
             if (typeof card.id === 'number' && card.id >= nextId) nextId = card.id + 1;
         });
 
-        // The publish screen starts with the saved values.
-        $('pubName').value = deck.name.slice(0, MAX_DECK_NAME);
+        // The publish screen starts with the saved values. Older decks may keep a
+        // name longer than the current input limit, so it is not shortened here.
+        $('pubName').value = deck.name;
         updateCount();
         setShare(pubShare);
         if (pubCover) {
@@ -1715,6 +1781,9 @@ async function loadExistingDeck() {
         savedSnapshot = snapshot();
     } catch (e) {
         console.error('Could not load the deck', e);
+        showLoadError(e && e.status === 404
+            ? 'This deck was not found. It may have been deleted, or it may belong to another account.'
+            : (e && e.status && e.message) || 'Could not load this deck. Check your connection, then try again.');
     }
 }
 

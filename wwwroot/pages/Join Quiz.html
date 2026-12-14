@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Java Master - Join Quiz</title>
+  <title>Java Master - Join a Deck</title>
   <link rel="icon" href="/logo/java-master-logo.webp" type="image/webp">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
@@ -246,6 +246,31 @@
     }
 
     /* ==========================================================
+       Back to the Lobby
+       ========================================================== */
+    .back {
+      position: absolute;
+      left: calc(155 * var(--u));
+      top: calc(862 * var(--u));
+      font-size: calc(20 * var(--u));
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .15s;
+    }
+
+    .back:hover {
+      color: #f3e6d6;
+      text-decoration: underline;
+    }
+
+    .back:focus-visible {
+      outline: 3px solid #f1c27d;
+      outline-offset: 3px;
+      border-radius: calc(6 * var(--u));
+    }
+
+    /* ==========================================================
        Phones and small tablets: stack everything
        ========================================================== */
     @media (max-width: 900px) {
@@ -272,7 +297,8 @@
       .sub,
       .code,
       .join,
-      .msg {
+      .msg,
+      .back {
         position: static;
         width: auto;
       }
@@ -301,6 +327,10 @@
         font-size: calc(26 * var(--u));
       }
 
+      .back {
+        font-size: calc(25 * var(--u));
+      }
+
       .user {
         font-size: calc(26 * var(--u));
       }
@@ -317,6 +347,10 @@
       }
 
       .join {
+        transition: none;
+      }
+
+      .back {
         transition: none;
       }
     }
@@ -351,6 +385,7 @@
 
     <button type="button" class="join" id="joinBtn">Join deck</button>
     <p class="msg" id="joinMsg" role="status" aria-live="polite"></p>
+    <a class="back" href="/pages/Lobby.html">Back to Lobby</a>
   </main>
 
   <script src="/js/api.js"></script>
@@ -404,8 +439,10 @@
 
     // ---------- Joining ----------
     async function join() {
-      const code = getCode();
       const btn = document.getElementById('joinBtn');
+      if (btn.disabled) return;   // a lookup is already running
+
+      const code = getCode();
 
       if (code.length < 6) {
         // Restart the shake animation

@@ -16,6 +16,7 @@ public class DecksController : ControllerBase
 
     // No 0/O or 1/I, so a code is easy to read out loud.
     private const string ShareCodeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private const string DeckUpdatedError = "This deck was updated. Please restart your study session.";
 
     private readonly AppDbContext _db;
     private readonly ICurrentUserService _me;
@@ -43,7 +44,7 @@ public class DecksController : ControllerBase
     public record DeckFinishRequest(Guid SessionId);
     public record ArchiveRequest(bool Archived);
 
-    private record StudyAnswerState(bool FirstTryCorrect, int Attempts);
+    private record StudyAnswerState(bool? FirstTryCorrect, int Attempts, int HintsUsed = 0);
 
     // The player's own decks, newest edited first.
     [HttpGet]
@@ -78,6 +79,7 @@ public class DecksController : ControllerBase
     [HttpGet("code/{code}")]
     public async Task<IActionResult> FindByCode(string code)
     {
+        await _me.GetAsync();
         var clean = (code ?? "").Trim().ToUpperInvariant();
         if (clean.Length != GameRules.DeckShareCodeLength)
             return NotFound(new { error = "No public deck matches that code." });
@@ -95,7 +97,8 @@ public class DecksController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] DeckRequest req)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
 
         var applied = Apply(req, null);
         if (applied.error != null) return BadRequest(new { error = applied.error });
@@ -108,6 +111,7 @@ public class DecksController : ControllerBase
 
         _db.Decks.Add(deck);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return StatusCode(201, Summary(deck, user.Id));
     }
@@ -116,7 +120,8 @@ public class DecksController : ControllerBase
     [HttpPatch("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] DeckRequest req)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
         var deck = await _db.Decks.FirstOrDefaultAsync(d => d.Id == id && d.OwnerUserId == user.Id);
         if (deck == null) return NotFound(new { error = "Deck not found." });
 
@@ -125,6 +130,7 @@ public class DecksController : ControllerBase
 
         deck.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return Ok(Summary(deck, user.Id));
     }
@@ -134,12 +140,11 @@ public class DecksController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
         var deck = await _db.Decks.FirstOrDefaultAsync(d => d.Id == id && d.OwnerUserId == user.Id);
         if (deck == null) return NotFound(new { error = "Deck not found." });
         if (!deck.IsArchived) return BadRequest(new { error = "Archive the deck first." });
-
-        await using var tx = await _db.Database.BeginTransactionAsync();
 
         _db.DeckStudySessions.RemoveRange(
             await _db.DeckStudySessions.Where(s => s.DeckId == id).ToListAsync());
@@ -161,12 +166,14 @@ public class DecksController : ControllerBase
         if (!ShareValues.Contains(share))
             return BadRequest(new { error = "Share must be public or private." });
 
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
         var deck = await _db.Decks.FirstOrDefaultAsync(d => d.Id == id && d.OwnerUserId == user.Id);
         if (deck == null) return NotFound(new { error = "Deck not found." });
 
         deck.Share = share;
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Ok(new { id = deck.Id, share = deck.Share });
     }
 
@@ -176,12 +183,14 @@ public class DecksController : ControllerBase
     {
         if (req == null) return BadRequest(new { error = "Missing archive state." });
 
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
         var deck = await _db.Decks.FirstOrDefaultAsync(d => d.Id == id && d.OwnerUserId == user.Id);
         if (deck == null) return NotFound(new { error = "Deck not found." });
 
         deck.IsArchived = req.Archived;
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return Ok(new { id = deck.Id, isArchived = deck.IsArchived });
     }
@@ -190,7 +199,9 @@ public class DecksController : ControllerBase
     [HttpGet("{id:int}/study")]
     public async Task<IActionResult> Study(int id)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
+        var startedAt = DateTime.UtcNow;
         var deck = await _db.Decks.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
         if (deck == null || (deck.OwnerUserId != user.Id && (deck.Share != "public" || deck.IsArchived)))
             return NotFound(new { error = "Deck not found." });
@@ -199,9 +210,10 @@ public class DecksController : ControllerBase
         if (questions.Count == 0)
             return BadRequest(new { error = "This deck has no playable cards yet." });
 
-        var session = new DeckStudySession { UserId = user.Id, DeckId = deck.Id };
+        var session = new DeckStudySession { UserId = user.Id, DeckId = deck.Id, StartedAt = startedAt };
         _db.DeckStudySessions.Add(session);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return Ok(new
         {
@@ -225,12 +237,15 @@ public class DecksController : ControllerBase
     {
         if (req == null) return BadRequest(new { error = "Missing answer." });
 
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
         var session = await FindSessionAsync(id, req.SessionId, user.Id);
         if (session == null || session.CompletedAt != null)
             return BadRequest(new { error = "This study session is not active." });
 
         var deck = await _db.Decks.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
+        if (deck?.UpdatedAt > session.StartedAt)
+            return Conflict(new { error = DeckUpdatedError });
         var card = deck == null ? null : DeckStudy.CardAt(deck.Cards, req.CardIndex);
         if (card == null || DeckStudy.Reveal(card.Value) == null)
             return BadRequest(new { error = "Unknown card." });
@@ -239,12 +254,17 @@ public class DecksController : ControllerBase
         var key = req.CardIndex.ToString();
         var answers = ReadAnswers(session.AnswersJson);
         if (answers.TryGetValue(key, out var existing))
-            answers[key] = existing with { Attempts = existing.Attempts + 1 };
+            answers[key] = existing with
+            {
+                FirstTryCorrect = existing.FirstTryCorrect ?? result.Correct,
+                Attempts = existing.Attempts + 1
+            };
         else
             answers[key] = new StudyAnswerState(result.Correct, 1);
 
         session.AnswersJson = JsonSerializer.Serialize(answers);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Ok(new { correct = result.Correct, wrong = result.Wrong });
     }
 
@@ -254,22 +274,26 @@ public class DecksController : ControllerBase
     {
         if (req == null) return BadRequest(new { error = "Missing card." });
 
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
         var session = await FindSessionAsync(id, req.SessionId, user.Id);
         if (session == null || session.CompletedAt != null)
             return BadRequest(new { error = "This study session is not active." });
 
         var deck = await _db.Decks.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
+        if (deck?.UpdatedAt > session.StartedAt)
+            return Conflict(new { error = DeckUpdatedError });
         var card = deck == null ? null : DeckStudy.CardAt(deck.Cards, req.CardIndex);
         var answer = card == null ? null : DeckStudy.Reveal(card.Value);
         if (answer == null) return BadRequest(new { error = "Unknown card." });
 
         var key = req.CardIndex.ToString();
         var answers = ReadAnswers(session.AnswersJson);
-        if (!answers.ContainsKey(key))
-            answers[key] = new StudyAnswerState(false, 0);   // not right on the first try
+        var state = answers.GetValueOrDefault(key) ?? new StudyAnswerState(null, 0);
+        answers[key] = state with { FirstTryCorrect = state.FirstTryCorrect ?? false };
         session.AnswersJson = JsonSerializer.Serialize(answers);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Ok(new { answer });
     }
 
@@ -279,32 +303,41 @@ public class DecksController : ControllerBase
     {
         if (req == null) return BadRequest(new { error = "Missing card." });
 
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
         var session = await FindSessionAsync(id, req.SessionId, user.Id);
         if (session == null || session.CompletedAt != null)
             return BadRequest(new { error = "This study session is not active." });
 
         var deck = await _db.Decks.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
+        if (deck?.UpdatedAt > session.StartedAt)
+            return Conflict(new { error = DeckUpdatedError });
         var card = deck == null ? null : DeckStudy.CardAt(deck.Cards, req.CardIndex);
         if (card == null) return BadRequest(new { error = "Unknown card." });
+
+        var key = req.CardIndex.ToString();
+        var answers = ReadAnswers(session.AnswersJson);
+        var state = answers.GetValueOrDefault(key) ?? new StudyAnswerState(null, 0);
+        if (state.HintsUsed >= GameRules.DeckMaxHintsPerQuestion)
+            return BadRequest(new { error = "You have used all your hints for this card." });
 
         var index = DeckStudy.Hint(card.Value, req.Exclude ?? Array.Empty<int>());
         if (index == null) return Ok(new { index = (int?)null, quantity = (int?)null });
 
         // The server spends the hint, so calling this endpoint directly cannot
         // bypass the inventory the way a browser-only check could.
-        await using var tx = await _db.Database.BeginTransactionAsync();
-        var lockedUser = await UserRowLock.AcquireAsync(_db, _me);
         var hintItem = await _db.ShopItems.FirstOrDefaultAsync(s => s.Code == "HINT" && s.IsActive);
         if (hintItem == null)
             return BadRequest(new { error = "Hints are not available right now." });
 
-        var inventory = await _db.UserInventory.FindAsync(lockedUser.Id, hintItem.Id);
+        var inventory = await _db.UserInventory.FindAsync(user.Id, hintItem.Id);
         var owned = inventory?.Quantity ?? 0;
         if (owned < 1)
             return BadRequest(new { error = "You have no hints left.", owned });
 
         inventory!.Quantity = owned - 1;
+        answers[key] = state with { HintsUsed = state.HintsUsed + 1 };
+        session.AnswersJson = JsonSerializer.Serialize(answers);
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
@@ -319,18 +352,23 @@ public class DecksController : ControllerBase
         if (req == null || req.SessionId == Guid.Empty)
             return BadRequest(new { error = "Missing study session." });
 
-        var access = await _me.GetAsync();
-        var session = await FindSessionAsync(id, req.SessionId, access.Id);
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
+        var session = await FindSessionAsync(id, req.SessionId, user.Id);
         if (session == null) return NotFound(new { error = "Study session not found." });
         if (session.CompletedAt != null)
             return BadRequest(new { error = "This study session is already finished." });
 
         var deck = await _db.Decks.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
         if (deck == null) return NotFound(new { error = "Deck not found." });
+        if (deck.UpdatedAt > session.StartedAt)
+            return Conflict(new { error = DeckUpdatedError });
 
-        var total = DeckStudy.Questions(deck.Cards).Count;
+        var questionIndexes = DeckStudy.QuestionIndexes(deck.Cards);
+        var total = questionIndexes.Count;
         var answers = ReadAnswers(session.AnswersJson);
-        var correct = answers.Values.Count(a => a.FirstTryCorrect);
+        var correct = questionIndexes.Count(index =>
+            answers.GetValueOrDefault(index.ToString())?.FirstTryCorrect == true);
         var accuracy = total == 0 ? 0 : (int)Math.Round(correct * 100.0 / total);
 
         if (accuracy < GameRules.DeckPassAccuracy)
@@ -342,9 +380,6 @@ public class DecksController : ControllerBase
                 accuracy
             });
         }
-
-        await using var tx = await _db.Database.BeginTransactionAsync();
-        var user = await UserRowLock.AcquireAsync(_db, _me);
 
         var progress = await _db.UserDeckProgress.FindAsync(user.Id, deck.Id);
         var firstTime = progress == null;

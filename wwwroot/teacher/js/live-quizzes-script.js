@@ -13,8 +13,11 @@ const TYPE_LABELS={"multiple-choice":"Multiple Choice","true-false":"True or Fal
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtWhen=ms=>new Date(ms).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 function readStore(){try{return JSON.parse(localStorage.getItem(LS_KEY))||[]}catch(e){return[]}}
-let store=[];
-async function refresh(){try{store=await JM.quizzes()}catch(e){store=[]}}
+let store=[],quizzes=[],loadFailed=false;
+async function refresh(){
+  try{store=await JM.quizzes();loadFailed=false;return true}
+  catch(e){loadFailed=true;return false}
+}
 function loadQuizzes(){
   return store.map(q=>({id:q.id,t:q.name,p:"Not started",q:q.items,types:q.types||[],s:q.status||"dr",sa:q.scheduledAt,d:q.scheduledAt?fmtWhen(q.scheduledAt):"Not scheduled",cover:q.cover,at:new Date(q.updatedAt).getTime(),arch:q.isArchived}));
 }
@@ -48,7 +51,7 @@ function route(){
   $("#share").hidden=true;
   cur=qid?getQuiz():null;
   if((v==="lobby"||v==="monitor")&&!cur){location.hash="quizzes";toast("Pick a quiz first.");return}
-  if(v==="quizzes")refresh().then(drawQuizzes);
+  if(v==="quizzes")refresh().then(ok=>{drawQuizzes();if(!ok&&store.length)toast("Couldn't refresh quizzes.")});
   if(v==="lobby")startLobby();
   if(v==="monitor")startMonitor();
 }
@@ -86,7 +89,13 @@ function quizCard(x){
   const panel=el("div","pop-menu card-menu");panel.setAttribute("role","menu");panel.hidden=true;
   panel.append(
     menuItem("Edit","/icons/edit.png",()=>{location.href=BUILDER+x.id}),
-    menuItem("Archive","/icons/archive.png",()=>{JM.archiveQuiz(x.id,true).then(refresh).then(()=>{drawQuizzes();toast("Quiz archived.")})})
+    menuItem("Archive","/icons/archive.png",async()=>{
+      try{
+        await JM.archiveQuiz(x.id,true);
+        const ok=await refresh();drawQuizzes();
+        toast(ok?"Quiz archived.":"Quiz archived. The list couldn't refresh.");
+      }catch(e){toast(e.message||"Couldn't archive quiz.")}
+    })
   );
   btn.onclick=()=>toggleQMenu(btn,panel);
   const info=el("div","quiz-info"),h=el("h3","quiz-name"),link=el("a","quiz-link",x.t);
@@ -101,11 +110,19 @@ function quizCard(x){
   return card;
 }
 
+const EMPTY_HINT=$("#qe").textContent;
+function showListMessage(message){
+  $("#quizEmpty").hidden=true;$("#quizTools").hidden=true;$("#quizGrid").hidden=true;$("#qtable").hidden=false;
+  $("#tabs").replaceChildren();$("#qb").innerHTML="";$("#qtable .tw").hidden=true;
+  $("#qe").textContent=message;$("#qe").hidden=false;
+}
 function drawQuizzes(){
   closeQMenu();
   quizzes=loadQuizzes();
-  const all=quizzes.filter(x=>!x.arch),has=all.length>0;
-  $("#quizEmpty").hidden=has;$("#quizTools").hidden=!has;$("#quizGrid").hidden=!has;$("#qtable").hidden=!has;
+  const all=quizzes.filter(x=>!x.arch),has=all.length>0,failed=loadFailed&&!has;
+  $("#quizEmpty").hidden=has||failed;$("#quizTools").hidden=!has;$("#quizGrid").hidden=!has;$("#qtable").hidden=!has&&!failed;
+  if(failed){showListMessage("Couldn't load quizzes. Refresh the page to try again.");return}
+  $("#qtable .tw").hidden=false;$("#qe").textContent=EMPTY_HINT;
   $("#quizGrid").replaceChildren(...[...all].sort(SORTS[sortKey]).map(quizCard));
   const tabs=[["all","All"],["live","Live"],["sch","Scheduled"],["dr","Drafts"],["fin","Finished"]];
   $("#tabs").innerHTML=tabs.map(([k,l])=>`<button aria-pressed="${filter===k}" data-k="${k}">${l}</button>`).join("");
@@ -113,7 +130,7 @@ function drawQuizzes(){
   const rows=all.filter(x=>filter==="all"||x.s===filter);
   $("#qe").hidden=rows.length>0||!has;
   $("#qb").innerHTML=rows.map(x=>{
-    const act={live:'<a class="btn sm" href="/teacher/html/live quiz - monitor quiz.html?id='+x.id+'">Monitor</a>',sch:(x.sa&&new Date(x.sa).toDateString()===new Date().toDateString())?'<a class="btn sm" href="/pages/Loading-screen.html?to=share&id='+x.id+'">Monitor Quiz</a>':'<a class="btn ghost sm" href="'+OVERVIEW+x.id+'">View</a>',dr:'<a class="btn ghost sm" href="'+BUILDER+x.id+'">Edit</a>',fin:'<a class="btn ghost sm" href="'+REPORTS+'">View results</a>'}[x.s];
+    const act={live:'<a class="btn sm" href="/teacher/html/live quiz - monitor quiz.html?id='+x.id+'">Monitor</a>',sch:(x.sa&&new Date(x.sa).toDateString()===new Date().toDateString())?'<a class="btn sm" href="/pages/Loading-screen.html?to=share&id='+x.id+'">Share code</a>':'<a class="btn ghost sm" href="'+OVERVIEW+x.id+'">View</a>',dr:'<a class="btn ghost sm" href="'+BUILDER+x.id+'">Edit</a>',fin:'<a class="btn ghost sm" href="'+REPORTS+'">View results</a>'}[x.s];
     return `<tr><td><b>${esc(x.t)}</b><small>${x.p}</small></td><td>${x.q}</td><td><span class="chip ${x.s}">${label[x.s]}</span></td><td>${x.d}</td><td style="text-align:right">${act}</td></tr>`}).join("");
   $$("#qb [data-t]").forEach(b=>b.onclick=()=>toast(b.dataset.t));
 }
@@ -190,7 +207,7 @@ $("#nx").onclick=()=>{
   if(!rev){reveal();draw();return}
   if(qi<Q.length-1){qi++;loadQ()}else finish();
 };
-function finish(){clearInterval(monT);if(cur)patchQuiz(cur.id,z=>{z.status="fin";z.finishedAt=Date.now()});location.hash="quizzes";toast("Quiz finished. Results are saved for Reports.")}
+function finish(){clearInterval(monT);if(cur)patchQuiz(cur.id,z=>{z.status="fin";z.finishedAt=Date.now()});location.hash="quizzes";toast("Quiz finished.")}
 $("#end").onclick=()=>$("#de").showModal();
 $("#ek").onclick=()=>$("#de").close();
 $("#ey").onclick=()=>{$("#de").close();finish()};
@@ -208,4 +225,14 @@ pb.onclick=e=>{e.stopPropagation();pb.setAttribute("aria-expanded",dm.classList.
 document.addEventListener("click",e=>{if(!dm.contains(e.target)){dm.classList.remove("open");pb.setAttribute("aria-expanded","false")}});
 addEventListener("keydown",e=>{if(e.key==="Escape"){dm.classList.remove("open")}});
 
-route();
+async function boot(){
+  if(!window.JMTeacher||typeof JMTeacher.requireRole!=="function")throw new Error("Teacher tools did not load.");
+  const me=await JMTeacher.requireRole();
+  if(!me)return;
+  route();
+}
+boot().catch(e=>{
+  $("#v-quizzes").hidden=false;
+  showListMessage("Couldn't open Live Quizzes. Reload the page to try again.");
+  toast(e.message||"Couldn't open Live Quizzes.");
+});

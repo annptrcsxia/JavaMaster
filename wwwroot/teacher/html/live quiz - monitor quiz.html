@@ -91,7 +91,7 @@
       <div>
         <p class="kicker">Live Quiz</p>
         <h1 id="title"></h1>
-        <p class="count" id="count"></p>
+        <p class="count" id="count" aria-live="polite"></p>
       </div>
       <span class="badge" id="badge">● Live</span>
     </header>
@@ -100,7 +100,7 @@
       <div class="timer">Time left <div class="track"><div class="fill" id="fill"></div></div><span id="time"></span></div>
       <h2 id="question"></h2>
       <div id="options"></div>
-      <p class="answered" id="answered"></p>
+      <p class="answered" id="answered" aria-live="polite"></p>
       <div class="actions">
         <button type="button" class="primary" id="nextBtn">Next question</button>
         <button type="button" id="endBtn">End quiz</button>
@@ -140,6 +140,7 @@
     let SECONDS = 30;
 
     let index, time, counts, waiting, correctOnes, timer, over, order = 0;
+    let finished = false, ending = false;
     const $ = id => document.getElementById(id);
 
     function startQuestion(i) {
@@ -204,19 +205,73 @@
         .map((s, n) => `<li><i>${n + 1}</i>${s.name}<small>${s.xp} XP</small></li>`).join('');
     }
 
-    function finish() {
-      reveal();
-      JM.setQuizStatus(qid, 'fin').catch(() => {});
+    function goToOverview() {
+      location.href = '/pages/Loading-screen.html?to=overview&id=' + encodeURIComponent(qid);
+    }
+
+    function showEnded() {
       $('badge').textContent = 'Ended';
       $('badge').classList.add('done');
+      $('answered').textContent = 'Quiz ended.';
       $('nextBtn').textContent = 'Back to overview';
+      $('nextBtn').disabled = false;
       $('endBtn').hidden = true;
+      $('endBtn').disabled = false;
+    }
+
+    // Keeps load and empty-quiz problems on the page instead of a blank screen.
+    function showNotice(message) {
+      clearInterval(timer);
+      $('title').textContent = quiz ? quiz.name : '';
+      $('count').textContent = message;
+      $('badge').textContent = 'Not live';
+      $('badge').classList.add('done');
+      $('fill').style.width = '0%';
+      $('time').textContent = '';
+      $('question').textContent = '';
+      $('options').replaceChildren();
+      $('answered').textContent = '';
+      $('board').replaceChildren();
+      $('nextBtn').textContent = 'Back to quizzes';
+      $('nextBtn').disabled = false;
+      $('endBtn').hidden = true;
+      $('endBtn').disabled = false;
+    }
+
+    async function finish() {
+      if (finished) { showEnded(); return; }
+      if (ending) return;
+      reveal();
+      ending = true;
+      $('nextBtn').disabled = true;
+      $('endBtn').disabled = true;
+      $('nextBtn').textContent = 'Ending...';
+      try {
+        await JM.setQuizStatus(qid, 'fin');
+        finished = true;
+        ending = false;
+        showEnded();
+      } catch (e) {
+        ending = false;
+        if (/already finished/i.test(e && e.message ? e.message : '')) {
+          finished = true;
+          showEnded();
+          return;
+        }
+        // Leave both buttons usable so the same click finishes the retry.
+        $('nextBtn').disabled = false;
+        $('endBtn').disabled = false;
+        $('nextBtn').textContent = 'Finish quiz';
+        $('endBtn').textContent = 'Click again to end';
+        $('answered').textContent = "Couldn't end the quiz. Check your connection and try again.";
+      }
     }
 
     $('nextBtn').addEventListener('click', () => {
-      if ($('nextBtn').textContent === 'Back to overview') {
-        location.href = '/pages/Loading-screen.html?to=overview&id=' + encodeURIComponent(qid);
-      } else if (index < questions.length - 1) {
+      if (ending) return;
+      if (finished) { goToOverview(); return; }
+      if (!questions.length) { location.href = '/teacher/html/live-quizzes.html'; return; }
+      if (index < questions.length - 1) {
         reveal();
         startQuestion(index + 1);
       } else finish();
@@ -224,17 +279,38 @@
 
     // Click twice to end, so it isn't ended by accident
     $('endBtn').addEventListener('click', () => {
+      if (ending) return;
       if ($('endBtn').textContent === 'End quiz') {
         $('endBtn').textContent = 'Click again to end';
       } else finish();
     });
 
     (async () => {
-      try { quiz = await JM.quiz(qid); }
-      catch (e) { location.replace('/teacher/html/live-quizzes.html'); return; }
-      questions = quiz.cards.map(toQ);
-      if (!questions.length) return;
+      $('badge').textContent = 'Loading';
+      $('badge').classList.add('done');
+      $('count').textContent = 'Loading quiz...';
+      $('nextBtn').disabled = true;
+      $('endBtn').hidden = true;
+      try {
+        const me = await JMTeacher.requireRole();
+        if (!me) return;
+        if (!qid || !/^\d+$/.test(qid)) throw new Error('Choose a quiz from Live Quizzes.');
+        quiz = await JM.quiz(qid);
+      } catch (e) {
+        showNotice(e.message || "Couldn't load this quiz.");
+        return;
+      }
+      if (!quiz) { showNotice("Couldn't load this quiz."); return; }
       $('title').textContent = quiz.name;
+      if (quiz.status === 'fin') {
+        finished = true;
+        $('count').textContent = '';
+        showEnded();
+        return;
+      }
+      $('nextBtn').disabled = false;
+      questions = (quiz.cards || []).map(toQ);
+      if (!questions.length) { showNotice('This quiz has no items yet.'); return; }
       startQuestion(0);
     })();
   </script>

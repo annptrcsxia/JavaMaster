@@ -491,8 +491,8 @@ On a wrong Practice answer, the server can compile the learner's `Practice.java`
 and translate the first `javac` error into a friendly message. This is useful
 in a classroom demo, but it runs learner-supplied code on the server machine.
 
-It is **on in Development only** (`appsettings.Development.json`) and off in
-other environments. To turn it on elsewhere, set:
+It is **off by default** in all environments (including Development). To turn
+it on in a controlled demo environment, set:
 
 ```json
 "Practice": { "EnableCompiler": true }

@@ -150,6 +150,13 @@ input {
     background: #363636;
 }
 
+.type-chip:disabled,
+.type-chip:disabled:hover {
+    background: #2b2b2b;
+    opacity: .55;
+    cursor: not-allowed;
+}
+
 /* ---------- Empty state & card area ---------- */
 .empty {
     flex: 1;

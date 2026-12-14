@@ -49,6 +49,20 @@
         return row;
     }
 
+    function retryButton(handler) {
+        const retry = el('button', 'jm-feed-retry', 'Try again');
+        retry.type = 'button';
+        retry.addEventListener('click', handler);
+        return retry;
+    }
+
+    function errorNote(message) {
+        const box = el('div', 'jm-panel-empty jm-feed-error');
+        box.appendChild(el('strong', null, message));
+        box.appendChild(retryButton(render));
+        return box;
+    }
+
     async function render() {
         const host = document.getElementById('profileFeed');
         if (!host) return;
@@ -86,36 +100,52 @@
             NotificationManager.getAll()
         ]);
 
-        const me = meResult.status === 'fulfilled' ? meResult.value : null;
-        const notes = noteResult.status === 'fulfilled' ? (noteResult.value || []) : [];
+        const meFailed = meResult.status === 'rejected';
+        const notesFailed = noteResult.status === 'rejected';
+        const me = meFailed ? null : meResult.value;
 
-        if (notes.length === 0) {
-            const empty = el('div', 'jm-panel-empty');
-            empty.innerHTML = '<strong>No activity yet</strong>' +
-                '<span>Finish a lesson or a deck to start your feed.</span>';
-            list.replaceWith(empty);
+        // A failed call is not the same as an empty account, so it gets its
+        // own message and a way to try again.
+        if (meFailed && notesFailed) {
+            host.replaceChildren(errorNote('Could not load your feed.'));
+            return;
+        }
+
+        if (notesFailed) {
+            list.replaceWith(errorNote('Could not load activity.'));
         } else {
-            notes.slice(0, 5).forEach(function (note) {
-                const item = el('li', 'jm-activity-item');
-                item.appendChild(el('span', 'jm-activity-icon', note.icon || '\u2022'));
+            const notes = noteResult.value || [];
 
-                const body = el('div', 'jm-activity-body');
-                body.appendChild(el('p', null, note.message));
-                const time = document.createElement('time');
-                time.textContent = NotificationManager.formatTime(note.timestamp);
-                body.appendChild(time);
+            if (notes.length === 0) {
+                const empty = el('div', 'jm-panel-empty');
+                empty.innerHTML = '<strong>No activity yet</strong>' +
+                    '<span>Finish a lesson or a deck to start your feed.</span>';
+                list.replaceWith(empty);
+            } else {
+                notes.slice(0, 5).forEach(function (note) {
+                    const item = el('li', 'jm-activity-item');
+                    item.appendChild(el('span', 'jm-activity-icon', note.icon || '\u2022'));
 
-                item.appendChild(body);
-                list.appendChild(item);
-            });
+                    const body = el('div', 'jm-activity-body');
+                    body.appendChild(el('p', null, note.message));
+                    const time = document.createElement('time');
+                    time.textContent = NotificationManager.formatTime(note.timestamp);
+                    body.appendChild(time);
+
+                    item.appendChild(body);
+                    list.appendChild(item);
+                });
+            }
         }
 
         statusList.append(
-            statusRow(ICONS.rank, 'Rank', (me && me.rank && me.rank.name) || 'Starter'),
+            statusRow(ICONS.rank, 'Rank', me ? ((me.rank && me.rank.name) || 'Starter') : '\u2014'),
             statusRow(ICONS.calendar, 'Joined', formatJoined(me && me.joinedDate) || '\u2014'),
             statusRow(ICONS.flame, 'Best streak',
-                String((me && me.bestStreak) || 0) + ' days')
+                me ? String(me.bestStreak || 0) + ' days' : '\u2014')
         );
+
+        if (meFailed) status.appendChild(errorNote('Could not load your status.'));
     }
 
     if (document.readyState === 'loading') {

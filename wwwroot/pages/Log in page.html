@@ -19,7 +19,7 @@
             justify-content: center;
             align-items: center;
             position: relative;
-            overflow: hidden;
+            overflow: auto;
         }
 
         .background {
@@ -45,7 +45,7 @@
             gap: 0;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
             overflow: hidden;
-            max-height: 560px;
+            margin: auto;
         }
 
         .form-section {
@@ -122,6 +122,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 0;
+            border: none;
+            background: none;
         }
 
         .eye-icon svg {
@@ -339,20 +342,20 @@
             <form id="loginForm">
                 <div class="input-group">
                     <label for="username">username</label>
-                    <input type="text" id="username" name="username" required>
+                    <input type="text" id="username" name="username" autocomplete="username" required>
                     <div class="error-message" id="usernameError">Username/password do not match</div>
                 </div>
                 
                 <div class="input-group">
                     <label for="password">password</label>
                     <div class="input-wrapper">
-                        <input type="password" id="password" name="password" required>
-                        <span class="eye-icon" id="togglePassword">
+                        <input type="password" id="password" name="password" autocomplete="current-password" required>
+                        <button type="button" class="eye-icon" id="togglePassword" aria-label="Show password" aria-pressed="false">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                 <line x1="1" y1="1" x2="23" y2="23"></line>
                             </svg>
-                        </span>
+                        </button>
                     </div>
                     <div class="error-message" id="passwordError">Username/password do not match</div>
                 </div>
@@ -410,6 +413,8 @@
         togglePassword.addEventListener('click', function() {
             if (passwordInput.type === 'password') {
                 passwordInput.type = 'text';
+                this.setAttribute('aria-label', 'Hide password');
+                this.setAttribute('aria-pressed', 'true');
                 this.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -418,6 +423,8 @@
                 `;
             } else {
                 passwordInput.type = 'password';
+                this.setAttribute('aria-label', 'Show password');
+                this.setAttribute('aria-pressed', 'false');
                 this.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
@@ -506,6 +513,11 @@
             this.classList.remove('error');
             updateLoginState();
         });
+
+        // Autofill and the back/forward cache can fill both fields without an
+        // "input" event, so the button state is checked again on load.
+        loginForm.addEventListener('change', updateLoginState);
+        window.addEventListener('pageshow', updateLoginState);
 
         updateLoginState();
     </script>

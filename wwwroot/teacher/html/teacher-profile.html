@@ -506,18 +506,26 @@
         }
     }
 
+    function showProfileError(message) {
+        $('tpMeta').textContent = message;
+        const box = $('tpQuizList');
+        box.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'tp-empty';
+        p.textContent = message;
+        box.appendChild(p);
+        $('tpEdit').disabled = true;
+    }
+
     async function load() {
         try {
-            me = await JM.me();
+            if (!window.JMTeacher || typeof JMTeacher.requireRole !== 'function') throw new Error('Teacher tools did not load.');
+            me = await JMTeacher.requireRole();
         } catch (err) {
-            return;   // api.js already sends signed-out visitors to the login page
-        }
-
-        // This page is teacher-only; students keep their existing profile.
-        if (me.role === 'Student') {
-            location.replace('/pages/Profile.html');
+            showProfileError('Could not load your account. Reload the page to try again.');
             return;
         }
+        if (!me) return;
 
         renderIdentity();
 
@@ -527,6 +535,10 @@
             renderQuizzes();
         } catch (err) {
             $('tpQuizList').innerHTML = '<p class="tp-empty">Could not load quizzes right now.</p>';
+            ['tpQuizCount', 'tpDraftCount', 'tpScheduledCount', 'tpFinishedCount'].forEach(id => {
+                $(id).textContent = '—';
+                $(id).title = 'Could not load quizzes right now.';
+            });
         }
     }
 

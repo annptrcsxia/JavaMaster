@@ -20,10 +20,16 @@ public static class UserRowLock
 {
     public static async Task<User> AcquireAsync(AppDbContext db, ICurrentUserService me)
     {
-        // Make sure the player row exists first (CurrentUserService creates the
-        // test player on the very first request).
         var user = await me.GetAsync();
+        await LockAsync(db, user.Id);
 
+        // Revalidate against the row as it exists after taking the lock.
+        await db.Entry(user).ReloadAsync();
+        return await me.GetAsync();
+    }
+
+    public static async Task LockAsync(AppDbContext db, int userId)
+    {
         // UPDLOCK = "I am going to update this row, so block other writers."
         // ROWLOCK = lock this player's row, not the whole table.
         // SQL Server releases the lock when the transaction ends.
@@ -33,13 +39,7 @@ public static class UserRowLock
         if (db.Database.ProviderName?.Contains("SqlServer") == true)
         {
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM [Users] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {user.Id}");
+                $"SELECT 1 FROM [Users] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {userId}");
         }
-
-        // The row was loaded before the lock was taken, so read it again now
-        // that nobody else can change it.
-        await db.Entry(user).ReloadAsync();
-
-        return user;
     }
 }

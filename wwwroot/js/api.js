@@ -29,19 +29,32 @@ function isPublicPage() {
     // matching "Log in page.html" and "Sign up page.html".
     let path = window.location.pathname;
     try { path = decodeURIComponent(path); } catch (e) { /* keep the raw path */ }
+    // Only the landing page and the two sign-in pages are open to visitors.
+    // Home is the learner dashboard and needs an account, so a 401 there
+    // still sends the visitor to the login page.
     return path === '/' ||
         /index\.html$/i.test(path) ||
-        /Home\.html$/i.test(path) ||
         /Log in page\.html$/i.test(path) ||
         /Sign up page\.html$/i.test(path);
 }
+
+// The teacher pages live under /teacher/ and share this file. The learner
+// pages must not pick up the teacher-only behaviour further down.
+function isTeacherPage() {
+    return window.location.pathname.toLowerCase().indexOf('/teacher/') === 0;
+}
+
+const changedPreferences = new Set();
 
 const JM = {
     me:          ()               => api('/me'),
     signup:      (username, password) => api('/auth/signup', { method: 'POST', body: JSON.stringify({ username, password }) }),
     login:       (username, password, remember) => api('/auth/login', { method: 'POST', body: JSON.stringify({ username, password, remember }) }),
     logout:      ()               => api('/auth/logout', { method: 'POST' }),
-    savePreferences: (prefs)      => api('/me/preferences', { method: 'PATCH', body: JSON.stringify(prefs) }),
+    savePreferences(prefs) {
+        Object.keys(prefs).forEach(key => changedPreferences.add(key));
+        return api('/me/preferences', { method: 'PATCH', body: JSON.stringify(prefs) });
+    },
     changeUsername:  (currentPassword, newUsername) => api('/me/username', { method: 'POST', body: JSON.stringify({ currentPassword, newUsername }) }),
     changePassword:  (currentPassword, newPassword) => api('/me/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
     deleteAccount:   (password)   => api('/me/delete', { method: 'POST', body: JSON.stringify({ password }) }),
@@ -88,9 +101,16 @@ const JM = {
 */
 function applyAccountPreferences(me) {
     if (!me || !me.preferences) return;
-    localStorage.setItem('backgroundMusicEnabled', me.preferences.musicOn !== false);
-    localStorage.setItem('soundEffectsEnabled', me.preferences.sfxOn !== false);
-    localStorage.setItem('notificationSoundsEnabled', me.preferences.notifSoundOn !== false);
+    // An account read that started before a preference change can be stale.
+    const keys = {
+        musicOn: 'backgroundMusicEnabled',
+        sfxOn: 'soundEffectsEnabled',
+        notifSoundOn: 'notificationSoundsEnabled'
+    };
+    for (const [field, key] of Object.entries(keys)) {
+        if (!changedPreferences.has(field)) localStorage.setItem(key, me.preferences[field] !== false);
+    }
+    window.dispatchEvent(new Event('jm:preferences-applied'));
 }
 
 async function syncNavbarProfile() {
@@ -108,3 +128,93 @@ async function syncNavbarProfile() {
 window.addEventListener('DOMContentLoaded', function () {
     syncNavbarProfile();
 });
+
+/* ============================================================
+   Teacher pages
+   ============================================================ */
+
+function goToStudentProfile() {
+    window.location.replace('/pages/Profile.html');
+}
+
+// The teacher pages do not all ship a toast element, so this one is built
+// here and removed again on its own.
+function showTeacherStatus(message) {
+    let el = document.getElementById('jmTeacherStatus');
+    if (!el) {
+        el = document.createElement('p');
+        el.id = 'jmTeacherStatus';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);' +
+            'margin:0;padding:10px 20px;border-radius:12px;background:#f4e7cf;color:#33261e;' +
+            'font-size:14px;font-weight:600;font-family:inherit;line-height:1.4;' +
+            'box-shadow:0 10px 26px rgba(0,0,0,.32);z-index:1200;';
+        document.body.appendChild(el);
+    }
+    el.textContent = message;
+    clearTimeout(showTeacherStatus.timer);
+    showTeacherStatus.timer = setTimeout(function () { el.remove(); }, 6000);
+}
+
+// A page only for teachers waits for this before it reads any data. It hands
+// back the account for a Professor or an Admin, and null when the visitor may
+// not stay: a 401 has already sent them to the login page, and a learner is
+// sent back to their profile. A real failure is thrown so the page can show
+// its own message.
+const JMTeacher = {
+    async requireRole() {
+        let me;
+        try {
+            me = await JM.me();
+        } catch (err) {
+            if (err && err.status === 401) return null;
+            if (err && err.status === 403) { goToStudentProfile(); return null; }
+            throw err;
+        }
+
+        if (me && (me.role === 'Professor' || me.role === 'Admin')) return me;
+
+        goToStudentProfile();
+        return null;
+    }
+};
+
+window.JMTeacher = JMTeacher;
+
+// One logout for every teacher page. The link keeps its href so it still goes
+// somewhere if this file fails to load; here it ends the session first and
+// only moves to the login page once the server has confirmed it.
+if (isTeacherPage()) {
+    document.addEventListener('click', async function (e) {
+        const link = e.target.closest ? e.target.closest('.dropdown-item.logout') : null;
+        if (!link) return;
+
+        e.preventDefault();
+        if (link.dataset.signingOut === '1') return;
+        link.dataset.signingOut = '1';
+
+        try {
+            await JM.logout();
+        } catch (err) {
+            console.error('Could not end the session cleanly', err);
+            // A 401 means the cookie was already gone, so the browser is
+            // signed out either way. Anything else (offline, server error)
+            // keeps the teacher on the page with a message.
+            if (!err || err.status !== 401) {
+                delete link.dataset.signingOut;
+                showTeacherStatus('Could not log you out. Check your connection and try again.');
+                return;
+            }
+        }
+
+        // Older builds kept the name and password in the browser. Nothing
+        // reads them now, so clear whatever is still there.
+        try {
+            localStorage.removeItem('loggedInUsername');
+            localStorage.removeItem('loggedInPassword');
+        } catch (err) { /* storage can be blocked; the session is over either way */ }
+
+        window.location.replace('/pages/Log in page.html');
+    });
+}

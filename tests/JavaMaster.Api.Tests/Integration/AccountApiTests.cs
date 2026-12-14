@@ -1,6 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using JavaMaster.Api.Data;
+using JavaMaster.Api.Entities;
+using JavaMaster.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace JavaMaster.Api.Tests.Integration;
@@ -287,5 +292,138 @@ public class AccountApiTests
         Assert.True(policy.GetProperty("requireNumber").GetBoolean());
         Assert.True(policy.GetProperty("requireSymbol").GetBoolean());
         Assert.True(policy.GetProperty("rules").GetArrayLength() >= 4);
+    }
+
+    [Fact]
+    public async Task Notifications_UnreadCount_IsNotCappedByTheListPage()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.CreateSignedInClientAsync();
+        await SeedUnreadNotificationsAsync(factory, 60);
+
+        var list = await client.GetFromJsonAsync<JsonElement>("/api/notifications");
+
+        Assert.Equal(60, list.GetProperty("unread").GetInt32());
+        Assert.Equal(50, list.GetProperty("notifications").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task RepairReminder_IsAddedOncePerAppDay()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.CreateSignedInClientAsync();
+        await PrepareRepairableStreakAsync(factory, StreakService.Today().AddDays(-2));
+
+        (await client.GetAsync("/api/me")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/api/me")).EnsureSuccessStatusCode();
+
+        Assert.Equal(1, await CountRepairRemindersAsync(factory));
+    }
+
+    [Fact]
+    public async Task RepairReminder_FromAnEarlierDay_DoesNotBlockTodaysReminder()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.CreateSignedInClientAsync();
+        await PrepareRepairableStreakAsync(factory, StreakService.Today().AddDays(-2));
+
+        var todayStartUtc = StreakService.NextMidnightUtc(StreakService.Today().AddDays(-1));
+        await AddRepairReminderAsync(factory, todayStartUtc.AddHours(-1));
+
+        (await client.GetAsync("/api/me")).EnsureSuccessStatusCode();
+
+        Assert.Equal(1, await CountRepairRemindersAsync(factory, todayStartUtc));
+    }
+
+    private static async Task SeedUnreadNotificationsAsync(ApiFactory factory, int count)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Users.SingleAsync(u => u.Username == ApiFactory.TestUsername);
+
+        var start = DateTime.UtcNow.AddMinutes(-count);
+        db.Notifications.AddRange(Enumerable.Range(0, count).Select(i => new Notification
+        {
+            UserId = user.Id,
+            Message = "Queued " + i,
+            Type = "general",
+            IsRead = false,
+            CreatedAt = start.AddMinutes(i)
+        }));
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task PrepareRepairableStreakAsync(ApiFactory factory, DateOnly lastActivity)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Users.SingleAsync(u => u.Username == ApiFactory.TestUsername);
+
+        var item = await db.ShopItems.FirstOrDefaultAsync(s => s.Code == "STREAK_REPAIR");
+        if (item == null)
+        {
+            item = new ShopItem
+            {
+                Code = "STREAK_REPAIR",
+                Name = "Streak repair",
+                Description = "Restores a broken streak",
+                Price5Pack = 40,
+                Price10Pack = 70
+            };
+            db.ShopItems.Add(item);
+            await db.SaveChangesAsync();
+        }
+
+        var inventory = await db.UserInventory.FindAsync(user.Id, item.Id);
+        if (inventory == null)
+        {
+            db.UserInventory.Add(new UserInventory
+            {
+                UserId = user.Id,
+                ShopItemId = item.Id,
+                Quantity = 1
+            });
+        }
+        else
+        {
+            inventory.Quantity = Math.Max(1, inventory.Quantity);
+        }
+
+        user.CurrentStreak = 5;
+        user.LongestStreak = 7;
+        user.LastActivityDate = lastActivity;
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task AddRepairReminderAsync(ApiFactory factory, DateTime createdAt)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Users.SingleAsync(u => u.Username == ApiFactory.TestUsername);
+
+        db.Notifications.Add(new Notification
+        {
+            UserId = user.Id,
+            Message = "Your streak was broken.",
+            Type = "repair",
+            IsRead = false,
+            CreatedAt = createdAt
+        });
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task<int> CountRepairRemindersAsync(ApiFactory factory, DateTime? since = null)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Users.SingleAsync(u => u.Username == ApiFactory.TestUsername);
+
+        var query = db.Notifications.Where(n => n.UserId == user.Id && n.Type == "repair");
+        if (since != null) query = query.Where(n => n.CreatedAt >= since.Value);
+
+        return await query.CountAsync();
     }
 }

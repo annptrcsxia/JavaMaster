@@ -12,33 +12,46 @@ public static class DbSeeder
     public static async Task SeedAsync(AppDbContext db)
     {
         // 1. Ranks
-        if (!await db.Ranks.AnyAsync())
+        //    Top up by name so a partial table (for example, a database that only
+        //    has Starter) still gets the full ladder. Existing rows are kept as
+        //    they are because their XP ranges may have been tuned in the app.
+        var rankNames = await db.Ranks.Select(r => r.Name).ToListAsync();
+        var missingRanks = new[]
         {
-            db.Ranks.AddRange(
-                new Rank { Name = "Starter",  MinXp = 0,    MaxXp = 300,    IconFile = "starter.png" },
-                new Rank { Name = "Beginner", MinXp = 300,  MaxXp = 700,    IconFile = "beginner.png" },
-                new Rank { Name = "Rising",   MinXp = 700,  MaxXp = 1200,   IconFile = "rising.png" },
-                new Rank { Name = "Skilled",  MinXp = 1200, MaxXp = 1800,   IconFile = "skilled.png" },
-                new Rank { Name = "Pro",      MinXp = 1800, MaxXp = 3000,   IconFile = "pro.png" },
-                new Rank { Name = "Elite",    MinXp = 3000, MaxXp = 4500,   IconFile = "elite.png" },
-                new Rank { Name = "Boss",     MinXp = 4500, MaxXp = 6500,   IconFile = "boss.png" },
-                new Rank { Name = "Legend",   MinXp = 6500, MaxXp = 999999, IconFile = "legend.png" });
+            new Rank { Name = "Starter",  MinXp = 0,    MaxXp = 300,    IconFile = "starter.png" },
+            new Rank { Name = "Beginner", MinXp = 300,  MaxXp = 700,    IconFile = "beginner.png" },
+            new Rank { Name = "Rising",   MinXp = 700,  MaxXp = 1200,   IconFile = "rising.png" },
+            new Rank { Name = "Skilled",  MinXp = 1200, MaxXp = 1800,   IconFile = "skilled.png" },
+            new Rank { Name = "Pro",      MinXp = 1800, MaxXp = 3000,   IconFile = "pro.png" },
+            new Rank { Name = "Elite",    MinXp = 3000, MaxXp = 4500,   IconFile = "elite.png" },
+            new Rank { Name = "Boss",     MinXp = 4500, MaxXp = 6500,   IconFile = "boss.png" },
+            new Rank { Name = "Legend",   MinXp = 6500, MaxXp = 999999, IconFile = "legend.png" }
+        }.Where(r => !rankNames.Contains(r.Name, StringComparer.OrdinalIgnoreCase)).ToArray();
+        if (missingRanks.Length > 0)
+        {
+            db.Ranks.AddRange(missingRanks);
             await db.SaveChangesAsync();
         }
 
         // 2. Shop items
-        if (!await db.ShopItems.AnyAsync())
+        //    Same idea: Code is the stable key, so a partial shop is completed
+        //    without touching prices or descriptions that were changed already.
+        var shopCodes = await db.ShopItems.Select(i => i.Code).ToListAsync();
+        var missingItems = new[]
         {
-            db.ShopItems.AddRange(
-                new ShopItem { Code = "HINT", Name = "Hints",
-                    Description = "Removes one wrong option. Decks only.",
-                    Price5Pack = 30, Price10Pack = 55 },
-                new ShopItem { Code = "HEAL_POTION", Name = "Heal potions",
-                    Description = "Restores your HP to full. Decks only.",
-                    Price5Pack = 50, Price10Pack = 90 },
-                new ShopItem { Code = "STREAK_REPAIR", Name = "Streak repairs",
-                    Description = "Brings back your streak after one missed day.",
-                    Price5Pack = 150, Price10Pack = 275 });
+            new ShopItem { Code = "HINT", Name = "Hints",
+                Description = "Removes one wrong option. Decks only.",
+                Price5Pack = 30, Price10Pack = 55 },
+            new ShopItem { Code = "HEAL_POTION", Name = "Heal potions",
+                Description = "Restores your HP to full. Decks only.",
+                Price5Pack = 50, Price10Pack = 90 },
+            new ShopItem { Code = "STREAK_REPAIR", Name = "Streak repairs",
+                Description = "Brings back your streak after one missed day.",
+                Price5Pack = 150, Price10Pack = 275 }
+        }.Where(i => !shopCodes.Contains(i.Code, StringComparer.OrdinalIgnoreCase)).ToArray();
+        if (missingItems.Length > 0)
+        {
+            db.ShopItems.AddRange(missingItems);
             await db.SaveChangesAsync();
         }
 

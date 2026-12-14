@@ -70,20 +70,7 @@ public class MeController : ControllerBase
 
         var canRepairStreak = missedDays == 1 && repairs > 0;
         if (canRepairStreak)
-        {
-            // Put one repair reminder in the bell per app-timezone day.
-            var todayStartUtc = StreakService.NextMidnightUtc(today.AddDays(-1));
-            var alreadyNotified = await _db.Notifications.AnyAsync(n =>
-                n.UserId == user.Id && n.Type == "repair" && n.CreatedAt >= todayStartUtc);
-            if (!alreadyNotified)
-            {
-                NotificationService.Add(
-                    _db, user.Id,
-                    $"Your {user.CurrentStreak}-day streak was broken. Repair it before you play today.",
-                    "☕", "repair");
-                await _db.SaveChangesAsync();
-            }
-        }
+            await AddRepairReminderAsync(today);
 
         return Ok(new
         {
@@ -123,6 +110,33 @@ public class MeController : ControllerBase
                 notifSoundOn = user.NotifSoundOn
             }
         });
+    }
+
+    private async Task AddRepairReminderAsync(DateOnly today)
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
+        if (StreakService.Today() != today ||
+            user.LastActivityDate != today.AddDays(-2) || user.CurrentStreak <= 0)
+            return;
+
+        var todayStartUtc = StreakService.NextMidnightUtc(today.AddDays(-1));
+        var alreadyNotified = await _db.Notifications.AnyAsync(n =>
+            n.UserId == user.Id && n.Type == "repair" && n.CreatedAt >= todayStartUtc);
+        if (alreadyNotified)
+            return;
+
+        var hasRepair = await _db.UserInventory.AnyAsync(i =>
+            i.UserId == user.Id && i.ShopItem!.Code == "STREAK_REPAIR" && i.Quantity > 0);
+        if (!hasRepair)
+            return;
+
+        NotificationService.Add(
+            _db, user.Id,
+            $"Your {user.CurrentStreak}-day streak was broken. Repair it before you play today.",
+            "☕", "repair");
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
     }
 
     public record PreferencesRequest(bool? MusicOn, bool? SfxOn, bool? NotifSoundOn);
@@ -199,7 +213,8 @@ public class MeController : ControllerBase
     [EnableRateLimiting(AuthPolicies.Auth)]
     public async Task<IActionResult> ChangeUsername([FromBody] UsernameChangeRequest? req)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
 
         if (user.PasswordHash == null)
             return BadRequest(new { error = "This account does not use a password." });
@@ -236,12 +251,13 @@ public class MeController : ControllerBase
         {
             await _db.SaveChangesAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (UserUniqueness.IsUsernameTaken(ex))
         {
             // Two changes can race for the same username, or an old account can
             // still hold the derived email. The unique index rejects the loser.
             return Conflict(new { error = "That username is already taken." });
         }
+        await tx.CommitAsync();
 
         // Keep this browser signed in with the new name; other devices are out.
         var persistent = await _auth.WasPersistentAsync();
@@ -262,7 +278,8 @@ public class MeController : ControllerBase
     [EnableRateLimiting(AuthPolicies.Auth)]
     public async Task<IActionResult> ChangePassword([FromBody] PasswordChangeRequest? req)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
 
         if (user.PasswordHash == null)
             return BadRequest(new { error = "This account does not use a password." });
@@ -286,6 +303,7 @@ public class MeController : ControllerBase
         user.PasswordHash = _hasher.HashPassword(user, req.NewPassword!);
         user.SecurityStamp = AuthCookieService.NewSecurityStamp();
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         // Keep this browser signed in; the stamp change invalidates the others.
         var persistent = await _auth.WasPersistentAsync();
@@ -300,7 +318,8 @@ public class MeController : ControllerBase
     [EnableRateLimiting(AuthPolicies.Auth)]
     public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequest? req)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
 
         if (user.PasswordHash != null &&
             _hasher.VerifyHashedPassword(user, user.PasswordHash, req?.Password ?? "")
@@ -333,6 +352,7 @@ public class MeController : ControllerBase
         user.AvatarPath = null;
 
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         await _auth.SignOutAsync();
 
         return Ok(new { deleted = true });
@@ -344,7 +364,8 @@ public class MeController : ControllerBase
     [HttpPatch("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] ProfileRequest req)
     {
-        var user = await _me.GetAsync();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var user = await UserRowLock.AcquireAsync(_db, _me);
 
         if (req.FullName != null)
         {
@@ -393,6 +414,7 @@ public class MeController : ControllerBase
             user.OnboardedAt ??= DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return Ok(new
         {

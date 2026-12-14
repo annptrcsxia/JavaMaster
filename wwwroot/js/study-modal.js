@@ -82,20 +82,45 @@
         window.location.href = selected.dataset.target;
     });
 
+    function restoreFocus() {
+        if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus();
+    }
+
     // Three ways to close: Cancel button, click outside the window, Escape key
     overlay.querySelector('#studyCancel').addEventListener('click', function () {
         closeModal();
-        lastTrigger.focus();
+        restoreFocus();
     });
 
     overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeModal();
+        if (e.target !== overlay) return;
+        closeModal();
+        restoreFocus();
     });
 
+    // Escape closes, and Tab cycles inside the pop-up instead of the page behind it
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && overlay.classList.contains('active')) {
+        if (!overlay.classList.contains('active')) return;
+
+        if (e.key === 'Escape') {
+            e.preventDefault();
             closeModal();
-            lastTrigger.focus();
+            restoreFocus();
+            return;
+        }
+
+        if (e.key !== 'Tab') return;
+        const items = [...overlay.querySelectorAll('button')].filter(function (b) {
+            return !b.disabled && b.offsetParent !== null;
+        });
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
         }
     });
 

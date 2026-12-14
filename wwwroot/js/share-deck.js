@@ -101,10 +101,13 @@
 .jms-spinner { width: 46px; height: 46px; border: 5px solid #5a4339; border-top-color: #e0700f; border-radius: 50%; animation: jmsSpin .8s linear infinite; }
 @keyframes jmsSpin { to { transform: rotate(360deg); } }
 
+.jms-toast { position: fixed; left: 50%; bottom: 26px; z-index: 1200; max-width: min(440px, calc(100vw - 32px)); padding: 13px 20px; border: 1px solid #7a5530; border-radius: 14px; background: #332b27; color: #f3e6d8; font: 500 14px/1.35 'Bricolage Grotesque', sans-serif; text-align: center; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); opacity: 0; transform: translate(-50%, 12px); transition: opacity .2s ease, transform .2s ease; pointer-events: none; }
+.jms-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
 @keyframes jmsIn { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
 @keyframes jmsDrop { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes jmsItem { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .jms-dialog, .jms-options, .jms-options li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .jms-dialog, .jms-options, .jms-options li, .jms-toast { animation: none; transition: none; } }
 @media (max-width: 480px) { .jms-row { flex-direction: column; align-items: stretch; gap: 8px; } .jms-cover { width: 96px; } .jms-code { font-size: 34px; } }
 `;
 
@@ -201,6 +204,32 @@
     let opener = null;     // where focus goes back to when the window closes
     let copyTimer = null;
     let loading = false;
+    let toastTimer = null;
+
+    function ensureStyles() {
+        if (document.getElementById('jmsStyle')) return;
+        const style = document.createElement('style');
+        style.id = 'jmsStyle';
+        style.textContent = CSS;
+        document.head.appendChild(style);
+    }
+
+    // A short message for a window that could not open at all. The windows
+    // themselves are not built yet at that point, so this is a plain toast.
+    function notify(message) {
+        ensureStyles();
+        let toast = document.getElementById('jmsToast');
+        if (!toast) {
+            toast = el('div', 'jms-toast');
+            toast.id = 'jmsToast';
+            toast.setAttribute('role', 'status');
+            document.body.appendChild(toast);
+        }
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 4000);
+    }
 
     async function copyText(text) {
         try {
@@ -220,10 +249,7 @@
     }
 
     function build() {
-        const style = document.createElement('style');
-        style.id = 'jmsStyle';
-        style.textContent = CSS;
-        document.head.appendChild(style);
+        ensureStyles();
 
         root = el('div', 'jms-overlay');
         root.hidden = true;
@@ -374,14 +400,19 @@
         loading = true;
         opener = from || document.activeElement;
         let found = null;
+        let failure = '';
         try {
             found = await JM.deck(id);
         } catch (e) {
             found = null;
+            failure = e.message || '';
         } finally {
             loading = false;
         }
-        if (!found) return false;
+        if (!found) {
+            notify(failure || 'Could not open this deck. Try again.');
+            return false;
+        }
         if (!root) build();
         deck = found;
         fill();
@@ -442,7 +473,7 @@
         ui.pubSub.hidden = !pubDecks.length;   // the hint only shows when there are decks to pick
         if (!pubDecks.length) {
             const empty = el('p', 'jms-pub-empty');
-            empty.append('You have no decks yet. ');
+            empty.append('You have no decks to publish yet. ');
             const a = el('a', '', 'Create your first deck');
             a.href = '/pages/Building-deck.html';
             empty.appendChild(a);
@@ -481,16 +512,22 @@
         loading = true;
         opener = from || document.activeElement;
         let list = null;
+        let failure = '';
         try {
             list = await JM.decks();
         } catch (e) {
             list = null;
+            failure = e.message || '';
         } finally {
             loading = false;
         }
-        if (!Array.isArray(list)) return false;
+        if (!Array.isArray(list)) {
+            notify(failure || 'Could not load your decks. Try again.');
+            return false;
+        }
         if (!root) build();
-        pubDecks = list;
+        // Archived decks cannot be joined by code, so they are not offered here.
+        pubDecks = list.filter(d => !d.isArchived);
         fillPublish();
         showView('publish');
         root.hidden = false;

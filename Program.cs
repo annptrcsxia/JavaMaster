@@ -4,6 +4,7 @@ using JavaMaster.Api.Data;
 using JavaMaster.Api.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -94,37 +95,37 @@ if (!app.Environment.IsEnvironment("Testing"))
 {
     using (var scope = app.Services.CreateScope())
     {
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        // Different failures need different fixes, so remember which step was
+        // running. "Preparing the context" also covers a connection string that
+        // exists but cannot be used.
+        var stage = "preparing the database context";
         try
         {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            stage = "applying database migrations";
             await db.Database.MigrateAsync();
+
+            stage = "seeding reference data and the learn path";
             await DbSeeder.SeedAsync(db);
+
+            stage = "seeding lessons";
             await LessonContent.SeedAsync(db);
+
+            stage = "seeding practice content";
             await PracticeContent.SeedAsync(db);
+
+            stage = "seeding test content";
             await TestContent.SeedAsync(db);
+
+            stage = "cleaning up retained data";
             await DataRetention.CleanupAsync(db);
         }
         catch (Exception ex)
         {
             // A missing or misconfigured database is the most common reason the app
             // will not start, so say what to do instead of printing a stack trace.
-            Console.Error.WriteLine();
-            Console.Error.WriteLine("  Java Master could not reach SQL Server, so it cannot start.");
-            Console.Error.WriteLine();
-            Console.Error.WriteLine($"  Connection string: {builder.Configuration.GetConnectionString("Default")}");
-            Console.Error.WriteLine($"  Error: {ex.Message}");
-            Console.Error.WriteLine();
-            Console.Error.WriteLine("  Things to check:");
-            Console.Error.WriteLine("    1. SQL Server is installed and running (open services.msc).");
-            Console.Error.WriteLine("    2. The connection string names the right instance:");
-            Console.Error.WriteLine("         Server=localhost              default instance");
-            Console.Error.WriteLine("         Server=localhost\\SQLEXPRESS   SQL Server Express");
-            Console.Error.WriteLine("         Server=(localdb)\\MSSQLLocalDB LocalDB");
-            Console.Error.WriteLine("    3. Your Windows account can sign in to it (Windows authentication).");
-            Console.Error.WriteLine();
-            Console.Error.WriteLine("  The JavaMaster database is created and seeded for you, so there is");
-            Console.Error.WriteLine("  nothing else to set up by hand.");
-            Console.Error.WriteLine();
+            ReportStartupFailure(ex, stage);
             Environment.ExitCode = 1;
             return;
         }
@@ -232,6 +233,23 @@ app.MapGet("/health", async (AppDbContext db) =>
 }).AllowAnonymous();
 
 app.Run();
+
+static void ReportStartupFailure(Exception ex, string stage)
+{
+    var sqlNumber = (ex.GetBaseException() as SqlException)?.Number;
+
+    Console.Error.WriteLine();
+    Console.Error.WriteLine("  Java Master could not finish starting up.");
+    Console.Error.WriteLine($"  Failed while {stage}.");
+    Console.Error.WriteLine($"  Error: {ex.GetType().Name}");
+    if (sqlNumber.HasValue)
+        Console.Error.WriteLine($"  SQL Server error: {sqlNumber}");
+    if (sqlNumber is -1 or 2 or 26 or 40 or 53 or 4060 or 10060 or 10061 or 11001 or 18456)
+    {
+        Console.Error.WriteLine("  Check that SQL Server is running and that the configured instance and credentials are correct.");
+    }
+    Console.Error.WriteLine();
+}
 
 // Used by the integration-test host.
 public partial class Program { }

@@ -229,6 +229,35 @@
         .reveal-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--reveal-edge); }
         .reveal-btn:disabled { opacity: 0.4; }
 
+        /* ---------- study messages ---------- */
+        .study-alert {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        width: min(520px, 86vw);
+        margin-top: 26px;
+        padding: 14px 22px;
+        border: 2px solid #8f4318;
+        border-radius: 14px;
+        background: #3f2e28;
+        font-size: 15px;
+        line-height: 1.4;
+        text-align: center;
+        }
+        .study-alert[hidden] { display: none; }
+        .study-alert p { margin: 0; }
+        .study-alert button {
+        padding: 10px 22px;
+        border: none;
+        border-radius: 18px;
+        background: var(--action);
+        color: #fff;
+        font: 600 14px 'Inter', sans-serif;
+        cursor: pointer;
+        }
+        .study-alert button:disabled { opacity: 0.6; cursor: default; }
+
         /* ---------- items ---------- */
         .items {
         position: absolute;
@@ -405,6 +434,16 @@
         .refill-btn:hover:not(:disabled) { background: #332d29; }
         .refill-btn:disabled { opacity: .45; }
         .lose-or { font-size: 15px; margin: 14px 0; }
+        .lose-note {
+        max-width: 340px;
+        margin-top: 14px;
+        font-size: 14px;
+        line-height: 1.4;
+        color: #d9c6b4;
+        text-align: center;
+        }
+        .lose-note[hidden] { display: none; }
+        .lose-note a { color: #ffb06b; }
         .results-btn { background: none; border: 2px solid #26211e; }
         .results-btn:hover { background: #46413c; }
 
@@ -474,7 +513,16 @@
         color: #f3e6d8;
         }
         .tg { position: relative; width: 56px; height: 30px; }
-        .tg input { display: none; }
+        .tg input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        }
+        .tg input:focus-visible+span {
+        outline: 3px solid #e0700f;
+        outline-offset: 3px;
+        }
         .tg span {
         position: absolute;
         inset: 0;
@@ -551,6 +599,7 @@
         .rew .l { display: grid; grid-template-columns: auto auto; gap: 6px 150px; text-align: left; }
         .rew .l b:nth-child(even) { text-align: right; }
         .reward-note { max-width: 520px; margin: -18px 20px 0; color: #d9c6b4; font-size: 14px; text-align: center; line-height: 1.4; }
+        #rewardRestartBtn { margin-top: 18px; }
         .earn { text-align: center; color: #f3e6d8; font-size: 19px; }
         .earn div { color: #f59e0b; font-size: 30px; font-weight: 700; }
         .rbtn {
@@ -755,6 +804,10 @@
       <button class="refill-btn" id="refillBtn">
         Refill hearts <img src="/icons/heal potion.png" alt="hp"> <span id="refillCost">3</span>
       </button>
+      <p class="lose-note" id="refillNote" hidden>
+        You have <span id="refillOwned">0</span> of the <span id="refillNeed">3</span> heal potions a refill needs.
+        <a href="/pages/Shop.html">Buy more in the Shop</a>.
+      </p>
       <span class="lose-or">or</span>
       <button class="results-btn" id="resultsBtn">Go to your results</button>
     </section>
@@ -762,34 +815,40 @@
     <!-- Question -->
     <p class="question" id="question"></p>
 
+    <!-- Study errors, including a session that went out of date -->
+    <div class="study-alert" id="studyAlert" role="alert" hidden>
+      <p id="studyAlertText"></p>
+      <button type="button" id="studyRestartBtn" hidden>Restart study session</button>
+    </div>
+
     <!-- Answers + prev/next -->
     <div class="answer-area">
-      <button class="nav-btn" id="prevBtn" aria-label="Previous question">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous question" disabled>
         <img src="/icons/previous.png" alt="previous or skip">
       </button>
 
       <div class="answers" id="answers"></div>
 
-      <button class="nav-btn" id="nextBtn" aria-label="Next question / skip">
+      <button class="nav-btn" id="nextBtn" aria-label="Next question / skip" disabled>
         <img src="/icons/next.png" alt="next or skip">
       </button>
     </div>
 
-    <button class="reveal-btn" id="revealBtn">Reveal</button>
+    <button class="reveal-btn" id="revealBtn" disabled>Reveal</button>
 
     <!-- Items -->
     <div class="items">
-      <button class="item" id="potionBtn" aria-label="Heal potion">
+      <button class="item" id="potionBtn" aria-label="Heal potion" disabled>
         <img src="/icons/heal potion.png" alt="hp">
         <span class="badge" id="potionCount">0</span>
       </button>
-      <button class="item" id="hintBtn" aria-label="Use hint">
+      <button class="item" id="hintBtn" aria-label="Use hint" disabled>
         <img src="/icons/key.png" alt="hint">
         <span class="badge" id="hintCount">0</span>
       </button>
     </div>
 
-    <button class="action-btn" id="actionBtn">Check</button>
+    <button class="action-btn" id="actionBtn" disabled>Check</button>
 
     <!-- Reward screen -->
     <section class="reward-view" id="rewardView">
@@ -802,6 +861,7 @@
         </div>
         <p class="reward-note" id="rewardNote"></p>
         <button class="rbtn" id="rewardBtn">Get reward</button>
+        <button class="rbtn" id="rewardRestartBtn" hidden>Restart study session</button>
       </div>
     </section>
 
@@ -822,15 +882,15 @@
     </section>
   </main>
 
-  <div class="modal" id="settingsModal"><div class="card">
-    <button class="x" onclick="closeModal('settingsModal')">×</button>
-    <h2>Settings</h2>
-    <div class="row">Background Music<label class="tg"><input type="checkbox" id="bgT" checked onchange="setPref('backgroundMusicEnabled',this.checked)"><span></span></label></div>
-    <div class="row">Sound effects<label class="tg"><input type="checkbox" id="sfxT" checked onchange="setPref('soundEffectsEnabled',this.checked)"><span></span></label></div>
+  <div class="modal" id="settingsModal"><div class="card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <button type="button" class="x" onclick="closeModal('settingsModal')" aria-label="Close settings">×</button>
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="row">Background Music<label class="tg"><input type="checkbox" id="bgT" checked onchange="setPref('backgroundMusicEnabled',this.checked,this)"><span></span></label></div>
+    <div class="row">Sound effects<label class="tg"><input type="checkbox" id="sfxT" checked onchange="setPref('soundEffectsEnabled',this.checked,this)"><span></span></label></div>
   </div></div>
 
-<div class="modal" id="exitModal"><div class="card">
-    <h2>Exit Deck?</h2>
+<div class="modal" id="exitModal"><div class="card" role="dialog" aria-modal="true" aria-labelledby="exitTitle">
+    <h2 id="exitTitle">Exit Deck?</h2>
     <p>Are you sure you want to exit?<br>Your progress will not be saved.</p>
     <div class="bs">
       <button onclick="closeModal('exitModal')">Cancel</button>
@@ -1007,6 +1067,63 @@
     const hintBtn = $("hintBtn"), potionBtn = $("potionBtn");
 const hintCount = $("hintCount"), potionCount = $("potionCount");
 
+    // ---- study feedback: errors and a session that went out of date ----
+    let stale = false;        // the deck was edited after this session started
+    let studyReady = false;   // the deck and the first render are in place
+    let alertTimer = null;
+
+    function hideAlert() {
+      clearTimeout(alertTimer);
+      $("studyAlert").hidden = true;
+      $("studyRestartBtn").hidden = true;
+      $("studyAlertText").textContent = "";
+    }
+
+    function showAlert(message, restart) {
+      clearTimeout(alertTimer);
+      $("studyAlertText").textContent = message;
+      $("studyRestartBtn").hidden = !restart;
+      $("studyAlert").hidden = false;
+      if (!restart) alertTimer = setTimeout(hideAlert, 8000);
+    }
+
+    // The server answers 409 when the deck was edited after this session began.
+    function isStaleDeck(e) {
+      return !!(e && e.status === 409 && /deck was updated/i.test(e.message || ""));
+    }
+
+    function staleDeck() {
+      stale = true;
+      showAlert("This deck was updated. Please restart your study session.", true);
+      actionBtn.disabled = true;
+      revealBtn.disabled = true;
+      hintBtn.disabled = true;
+      potionBtn.disabled = true;
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+      $("refillBtn").disabled = true;
+      $("rewardBtn").disabled = true;
+    }
+
+    // Shows the server message and tells the caller whether the session is out of date.
+    function studyError(e, fallback) {
+      if (stale) return true;   // a slower request must not replace the restart alert
+      console.error(fallback, e);
+      if (isStaleDeck(e)) { staleDeck(); return true; }
+      showAlert((e && e.status && e.message) || fallback);
+      return false;
+    }
+
+    function restartStudy(e) {
+      const btn = (e && e.currentTarget) || $("studyRestartBtn");
+      btn.disabled = true;
+      btn.textContent = "Restarting…";
+      location.reload();   // a fresh load starts a new session for the same deck
+    }
+
+    $("studyRestartBtn").addEventListener("click", restartStudy);
+    $("rewardRestartBtn").addEventListener("click", restartStudy);
+
     // ---- rolling number ----
     function rollTo(el, val) {
       const prev = el.dataset.val;
@@ -1021,10 +1138,38 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
 
     // ---- sound + settings ----
     const pref = k => { try { return localStorage.getItem(k) !== 'false' } catch (e) { return true } };
-    function setPref(k, v) {
+    const PREF_FIELDS = {
+      backgroundMusicEnabled: 'musicOn',
+      soundEffectsEnabled: 'sfxOn',
+      notificationSoundsEnabled: 'notifSoundOn'
+    };
+
+    function applyPref(k, v) {
       try { localStorage.setItem(k, v) } catch (e) {}
       if (k === 'backgroundMusicEnabled') v ? playBg() : $('bgMusic').pause();
     }
+
+    // These settings belong to the account, so the server is the source of truth.
+    // A failed save puts the switch back where it was.
+    async function setPref(k, v, input) {
+      const before = pref(k);
+      applyPref(k, v);
+      try {
+        await JM.savePreferences({ [PREF_FIELDS[k]]: v });
+      } catch (e) {
+        applyPref(k, before);
+        if (input) input.checked = before;
+        showAlert((e && e.status && e.message) || 'Could not save your sound settings. Try again.');
+      }
+    }
+    window.addEventListener('jm:preferences-applied', () => {
+      const music = pref('backgroundMusicEnabled');
+      $('bgT').checked = music;
+      $('sfxT').checked = pref('soundEffectsEnabled');
+      if (!music) $('bgMusic').pause();
+      else if (studyReady && mode === 'quiz') playBg();
+    });
+
     function playBg() {
       if (!pref('backgroundMusicEnabled')) return;
       const a = $('bgMusic'); a.volume = .3;
@@ -1053,10 +1198,40 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       a.currentTime = 0;
       a.play().catch(() => {});
     }
-    function openModal(id) { $(id).classList.add('on') }
-    function closeModal(id) { $(id).classList.remove('on') }
-    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('on') }));
-    $("settingsBtn").addEventListener("click", () => openModal("settingsModal"));
+    let modalReturnFocus = null;
+
+    function openModal(id, from) {
+      const modal = $(id);
+      modalReturnFocus = from || document.activeElement;
+      modal.classList.add('on');
+      const first = modal.querySelector('button, input');
+      if (first) first.focus();
+    }
+
+    function closeModal(id) {
+      const modal = $(id);
+      if (!modal.classList.contains('on')) return;
+      modal.classList.remove('on');
+      const back = modalReturnFocus;
+      modalReturnFocus = null;
+      if (back && back.isConnected && typeof back.focus === 'function') back.focus();
+    }
+
+    // Escape closes the open modal, and Tab stays inside it.
+    document.addEventListener('keydown', e => {
+      const modal = document.querySelector('.modal.on');
+      if (!modal) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeModal(modal.id); return; }
+      if (e.key !== 'Tab') return;
+      const items = [...modal.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href]')];
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); }));
+    $("settingsBtn").addEventListener("click", () => openModal("settingsModal", $("settingsBtn")));
 
     const HP_PATH = "M16 29S2 20 2 10.5C2 5.8 5.6 2 10 2c2.6 0 4.9 1.3 6 3.3C17.1 3.3 19.4 2 22 2c4.4 0 8 3.8 8 8.5C30 20 16 29 16 29z";
 
@@ -1150,6 +1325,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     }
 
     function render() {
+      if (stale) return;   // the only way forward is the restart button in the alert
       const deckEl = document.querySelector(".deck");
       deckEl.classList.toggle("complete", mode === "summary");
       deckEl.classList.toggle("reward", mode === "reward");
@@ -1201,7 +1377,8 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       actionBtn.textContent = done ? "Continue" : st.status === "wrong" ? "Try again" : "Check";
       actionBtn.disabled = !done && st.status !== "wrong" && !canCheck(item, st);
       revealBtn.disabled = done;
-      hintBtn.disabled = done || st.status === "wrong" || ["match", "fill", "drag"].includes(item.type) || st.hintsUsed >= MAX_HINTS_PER_Q
+      hintBtn.disabled = done || st.status === "wrong" || ["match", "fill", "drag"].includes(item.type) || st.hintsUsed >= MAX_HINTS_PER_Q || hints <= 0;
+      hintBtn.title = hints <= 0 ? "You have no hints left." : "";
       potionBtn.disabled = potions <= 0 || hp >= MAX_HP;
       prevBtn.disabled = index === 0;
       nextBtn.disabled = index === order.length - 1 && st.status === "correct";
@@ -1228,8 +1405,12 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
 
       if (mode === "lose") {
         renderProgress();
+        const missing = Math.max(0, REFILL_COST - potions);
         $("refillCost").textContent = REFILL_COST;
-        $("refillBtn").disabled = potions < REFILL_COST;
+        $("refillBtn").disabled = missing > 0;
+        $("refillOwned").textContent = potions;
+        $("refillNeed").textContent = REFILL_COST;
+        $("refillNote").hidden = missing === 0;
       } else if (mode === "summary") {
         const s = stats();
         $("statAnswered").textContent = s.answered;
@@ -1564,7 +1745,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
 
     let checking = false;
     async function check() {
-      if (checking) return;
+      if (checking || stale || !studyReady) return;
       const item = QUESTIONS[curQid()];
       const st = states[curQid()];
       if (!canCheck(item, st) || !SESSION_ID) return;
@@ -1580,7 +1761,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
         ok = !!result.correct;
         wrong = Array.isArray(result.wrong) ? result.wrong : [];
       } catch (e) {
-        console.error("Could not check this answer", e);
+        studyError(e, "Could not check this answer. Try again.");
         return;
       } finally {
         checking = false;
@@ -1660,13 +1841,13 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     async function reveal() {
       const item = QUESTIONS[curQid()];
       const st = states[curQid()];
-      if (!SESSION_ID) return;
+      if (stale || !studyReady || !SESSION_ID) return;
 
       let answer;
       try {
         ({ answer } = await JM.revealDeck(DECK_ID, { sessionId: SESSION_ID, cardIndex: item.index }));
       } catch (e) {
-        console.error("Could not reveal this card", e);
+        studyError(e, "Could not reveal this card. Try again.");
         return;
       }
 
@@ -1697,6 +1878,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     }
 
     async function useHint() {
+      if (stale || !studyReady) return;
       const item = QUESTIONS[curQid()];
       const st = states[curQid()];
       if (!["mc", "tf"].includes(item.type)) return;
@@ -1713,9 +1895,8 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
           sessionId: SESSION_ID, cardIndex: item.index, exclude
         });
       } catch (e) {
-        console.error("Could not load a hint", e);
         if (e.data && typeof e.data.owned === "number") hints = e.data.owned;
-        render();
+        if (!studyError(e, "Could not load a hint. Try again.")) render();
         return;
       }
 
@@ -1730,7 +1911,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     }
 
     async function usePotion() {
-      if (mode !== "quiz") return;               // lose screen uses Refill button
+      if (stale || !studyReady || mode !== "quiz") return;      // lose screen uses Refill button
       if (potions <= 0 || hp >= MAX_HP) return;  // no potion or full HP
 
       potionBtn.disabled = true;
@@ -1738,9 +1919,8 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
         const result = await JM.useItem("HEAL_POTION", 1);
         potions = Number(result.quantity) || 0;
       } catch (e) {
-        console.error("Could not use a heal potion", e);
         if (e.data && typeof e.data.owned === "number") potions = e.data.owned;
-        render();
+        if (!studyError(e, "Could not use a heal potion. Try again.")) render();
         return;
       }
 
@@ -1772,16 +1952,15 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       }
     });
     $("refillBtn").addEventListener("click", async () => {
-      if (potions < REFILL_COST) return;
+      if (stale || !studyReady || potions < REFILL_COST) return;
       $("refillBtn").disabled = true;
 
       try {
         const result = await JM.useItem("HEAL_POTION", REFILL_COST);
         potions = Number(result.quantity) || 0;
       } catch (e) {
-        console.error("Could not refill your hearts", e);
         if (e.data && typeof e.data.owned === "number") potions = e.data.owned;
-        render();
+        if (!studyError(e, "Could not refill your hearts. Try again.")) render();
         return;
       }
 
@@ -1807,7 +1986,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     potionBtn.addEventListener("click", usePotion);
     prevBtn.addEventListener("click", skipPrev);
     nextBtn.addEventListener("click", skipNext);
-    $("backBtn").addEventListener("click", () => openModal("exitModal"));
+    $("backBtn").addEventListener("click", () => openModal("exitModal", $("backBtn")));
     $("exitYes").addEventListener("click", () => {
       location.href = DECK_ID
         ? "/pages/Deck overview.html?id=" + encodeURIComponent(DECK_ID)
@@ -1819,7 +1998,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     // coins to localStorage. The numbers here match GameRules.DeckCompletion*.
     let claimed = false;
     async function getReward() {
-      if (claimed) return;
+      if (stale || !studyReady || claimed) return;
       claimed = true;
       const b = $("rewardBtn");
       b.disabled = true;
@@ -1830,11 +2009,18 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
         saved = await JM.completeDeck(deck.id, SESSION_ID);
       } catch (e) {
         // Do not show a reward that the server did not save. Let the player retry.
-        console.error("Could not save the deck reward", e);
         claimed = false;
+        if (isStaleDeck(e)) {
+          b.textContent = "Session out of date";
+          $("rewardNote").textContent = "This deck was updated, so this run can no longer be completed.";
+          $("rewardRestartBtn").hidden = false;
+          staleDeck();
+          return;
+        }
         b.disabled = false;
         b.textContent = "Could not save. Try again";
-        b.title = e.message || "Could not save the deck reward.";
+        b.title = (e && e.status && e.message) || "Could not save the deck reward.";
+        $("rewardNote").textContent = (e && e.status && e.message) || "Could not save the deck reward. Try again.";
         return;
       }
 
@@ -1885,6 +2071,7 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       $("sfxT").checked = pref("soundEffectsEnabled");
       const ok = await loadDeck();
       if (!ok) return;
+      studyReady = true;
       playBg();
       render();
       await loadInventory();

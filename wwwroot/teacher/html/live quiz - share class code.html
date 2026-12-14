@@ -245,7 +245,7 @@
     <img src="/logo/horizontal-logo-javamaster.webp" alt="Java Master">
   </a>
   <div class="user">
-    <span id="userName">@User01</span>
+    <span id="userName"></span>
     <img id="userAvatar" src="/avatars/Avatar 1.png" alt="Profile avatar">
   </div>
 
@@ -255,12 +255,12 @@
 
       <h1 id="shareTitle">Share the quiz code</h1>
       <p class="sub" id="shareSub">Students enter this code in Java Master, then type their name. They don’t need a class or section.</p>
-      <p class="chip" id="quizInfo">Operators and Expressions, 10 questions</p>
+      <p class="chip" id="quizInfo">Loading quiz…</p>
 
       <div class="code" id="codeRow" role="img"></div>
 
       <div class="actions">
-        <button type="button" class="btn copy" id="startBtn">Start Quiz</button>
+        <button type="button" class="btn copy" id="startBtn" disabled>Start Quiz</button>
         <button type="button" class="btn close" id="closeBtn">Close</button>
       </div>
 
@@ -270,18 +270,27 @@
 
   <script src="/js/api.js"></script>
   <script>
-    // Sample values from the prototype. The URL can override them:
-    // ?code=123456&title=Data%20Types&count=5
-    // TODO: get these from the backend once live quiz is built.
-    const params = new URLSearchParams(location.search);
-    const qid = params.get('id');
+    const qid = new URLSearchParams(location.search).get('id');
+    const startBtn = document.getElementById('startBtn');
+    const message = document.getElementById('msg');
+    const quizInfo = document.getElementById('quizInfo');
     let quiz = null;
 
     async function init() {
-      try { quiz = await JM.quiz(qid); }
-      catch (e) { location.replace('/teacher/html/live-quizzes.html'); return; }
+      try {
+        const me = await JMTeacher.requireRole();
+        if (!me) return;
+        document.getElementById('userName').textContent = me.username ? '@' + me.username : '';
+        document.getElementById('userAvatar').src = me.avatar || '/avatars/Avatar 1.png';
+        if (!qid || !/^\d+$/.test(qid)) throw new Error('Choose a quiz from Live Quizzes.');
+        quiz = await JM.quiz(qid);
+      } catch (e) {
+        quizInfo.textContent = 'Could not open this quiz.';
+        message.textContent = e.message || 'Return to Live Quizzes and try again.';
+        return;
+      }
       const count = quiz.cards.length;
-      document.getElementById('quizInfo').textContent = quiz.name + ', ' + count + (count === 1 ? ' item' : ' items');
+      quizInfo.textContent = quiz.name + ', ' + count + (count === 1 ? ' item' : ' items');
       const row = document.getElementById('codeRow');
       row.setAttribute('aria-label', 'Quiz code ' + quiz.code.split('').join(' '));
       [...quiz.code].forEach(char => {
@@ -289,19 +298,31 @@
         tile.textContent = char;
         row.appendChild(tile);
       });
+      startBtn.disabled = quiz.status === 'fin';
+      if (startBtn.disabled) message.textContent = 'This quiz has already finished.';
     }
     init();
 
     // Start Quiz opens the monitor page (both files are in the same folder)
-    document.getElementById('startBtn').addEventListener('click', async () => {
-      try { await JM.setQuizStatus(qid, 'live'); }
-      catch (e) { document.getElementById('msg').textContent = e.message; return; }
+    startBtn.addEventListener('click', async () => {
+      if (!quiz || startBtn.disabled) return;
+      startBtn.disabled = true;
+      message.textContent = '';
+      try {
+        await JM.setQuizStatus(qid, 'live');
+      } catch (e) {
+        message.textContent = e.message || 'Could not start the quiz. Try again.';
+        startBtn.disabled = false;
+        return;
+      }
       location.href = 'live quiz - monitor quiz.html?id=' + encodeURIComponent(qid);
     });
 
     // Close (X, Close button, or Esc) goes back to the previous page
     function closeWindow() {
-      location.href = '/pages/Loading-screen.html?to=overview&id=' + encodeURIComponent(qid);
+      location.href = quiz
+        ? '/pages/Loading-screen.html?to=overview&id=' + encodeURIComponent(qid)
+        : '/teacher/html/live-quizzes.html';
     }
 
     document.getElementById('xBtn').addEventListener('click', closeWindow);
@@ -310,13 +331,6 @@
       if (e.key === 'Escape') closeWindow();
     });
 
-    // Username and avatar (same keys as the other pages)
-    try {
-      document.getElementById('userName').textContent =
-        '@' + (localStorage.getItem('loggedInUsername') || 'User01');
-      document.getElementById('userAvatar').src =
-        localStorage.getItem('profileAvatar') || '/avatars/Avatar 1.png';
-    } catch (e) {}
   </script>
 </body>
 </html>

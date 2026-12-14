@@ -74,6 +74,8 @@ body {
 .opt.sel { border-color: #4a9eff; }
 .opt.ok { background: #d9ffb3; border-color: #7ed321; color: #4c9a0a; }
 .opt.bad { background: #ffe0e4; border-color: #e0525f; color: #e0303f; }
+.opt:disabled { cursor: default; }
+.opt:disabled:hover { transform: none; }
 
 .feedback {
     width: min(600px, 90vw); min-height: 66px; margin: 14px 0 6px;
@@ -114,6 +116,7 @@ body {
     width: min(420px, 90vw); text-align: center; position: relative;
 }
 .card h2 { font-size: 24px; font-weight: 600; margin-bottom: 36px; }
+.settings-error { min-height: 18px; margin-top: 10px; font-size: 13px; color: #f2a08f; }
 .card .x {
     position: absolute; top: 14px; right: 22px; background: none; border: none;
     font-size: 28px; font-weight: 300; color: #f3e6d8; cursor: pointer;
@@ -127,6 +130,7 @@ body {
     background: #8a7568; border-radius: 50%; transition: .3s;
 }
 .tg input:checked + span:before { background: #e0700f; transform: translateX(26px); }
+.tg input:disabled + span { opacity: 0.6; cursor: default; }
 
 /* ---------- Completed screen ---------- */
 .done {
@@ -196,6 +200,7 @@ body {
     <h2>Settings</h2>
     <div class="row">Background Music<label class="tg"><input type="checkbox" id="bgT" checked onchange="toggleBg(this)"><span></span></label></div>
     <div class="row">Sound effects<label class="tg"><input type="checkbox" id="sfxT" checked onchange="toggleSfx(this)"><span></span></label></div>
+    <p class="settings-error" id="settingsError" role="alert"></p>
 </div></div>
 
 <canvas id="coins" aria-hidden="true"></canvas>
@@ -227,13 +232,55 @@ function sfx(id) {
     const a = $(id); a.currentTime = 0; a.play().catch(() => {});
 }
 function toggleBg(cb) {
-    try { localStorage.setItem('backgroundMusicEnabled', cb.checked); } catch (e) {}
-    cb.checked ? playBg() : $('bgMusic').pause();
+    const on = cb.checked;
+    try { localStorage.setItem('backgroundMusicEnabled', on); } catch (e) {}
+    if (on) playBg(); else $('bgMusic').pause();
+
+    saveAudioPreference({ musicOn: on }, cb, () => {
+        cb.checked = !on;
+        try { localStorage.setItem('backgroundMusicEnabled', !on); } catch (e) {}
+        if (cb.checked) playBg(); else $('bgMusic').pause();
+    });
 }
 function toggleSfx(cb) {
-    try { localStorage.setItem('soundEffectsEnabled', cb.checked); } catch (e) {}
-    if (cb.checked) sfx('correctSound');
+    const on = cb.checked;
+    try { localStorage.setItem('soundEffectsEnabled', on); } catch (e) {}
+    if (on) sfx('correctSound');
+
+    saveAudioPreference({ sfxOn: on }, cb, () => {
+        cb.checked = !on;
+        try { localStorage.setItem('soundEffectsEnabled', !on); } catch (e) {}
+    });
 }
+
+/* The choice belongs to the account, so the server has to accept it too.
+   The control is disabled while its request is in flight, so quick clicks
+   cannot send a second change before the first one is answered. If the save
+   fails, the toggle and the audio state are put back. */
+function showSettingsError(message) {
+    const el = $('settingsError');
+    if (el) el.textContent = message;
+}
+async function saveAudioPreference(patch, control, revert) {
+    if (control) control.disabled = true;
+    try {
+        await JM.savePreferences(patch);
+        showSettingsError('');
+    } catch (e) {
+        revert();
+        showSettingsError(e.message || 'Could not save that setting. Please try again.');
+    } finally {
+        if (control) control.disabled = false;
+    }
+}
+
+window.addEventListener('jm:preferences-applied', () => {
+    const music = pref('backgroundMusicEnabled');
+    $('bgT').checked = music;
+    $('sfxT').checked = pref('soundEffectsEnabled');
+    if (!music) $('bgMusic').pause();
+    else if ($('mainBtn')) playBg();
+});
 
 /* ---------- Question ---------- */
 function loadQuestion() {
@@ -259,34 +306,40 @@ function pick(i) {
 async function check() {
     const btn = $('mainBtn'), opts = document.querySelectorAll('.opt'), fb = $('feedback');
     if (btn.textContent === 'Try Again') {
-        opts.forEach(o => o.classList.remove('sel', 'bad', 'ok'));
+        opts.forEach(o => { o.classList.remove('sel', 'bad', 'ok'); o.disabled = false; });
         selectedIndex = -1; isAnswered = false;
         fb.textContent = ''; btn.textContent = 'Check'; btn.disabled = true;
         return;
     }
     if (selectedIndex < 0 || checking) return;
 
+    // The answer goes out with the option that was chosen when Check was
+    // pressed. The options stay locked until the response is shown.
+    const submitted = selectedIndex;
     checking = true; btn.disabled = true;
+    opts.forEach(o => o.disabled = true);
     try {
         // The server checks the answer and, if it is correct, grants the reward
-        const optionId = dailyQuestion.payload.options[selectedIndex].id;
+        const optionId = dailyQuestion.payload.options[submitted].id;
         const res = await JM.dailyAnswer({ optionId });
         isAnswered = true;
         opts.forEach(o => o.classList.remove('sel'));
 
         if (res.correct) {
-            opts[selectedIndex].classList.add('ok');
+            opts[submitted].classList.add('ok');
             reward = res.reward;
             sfx('correctSound');
             setTimeout(showCompletionScreen, 800);
         } else {
-            opts[selectedIndex].classList.add('bad');
+            opts[submitted].classList.add('bad');
             fb.textContent = res.message;
             btn.textContent = 'Try Again';
             btn.disabled = false;
             sfx('wrongSound');
         }
     } catch (e) {
+        // A failed request is not an answer, so the options unlock again.
+        opts.forEach(o => o.disabled = false);
         if (e.status === 409) { showAlreadyCompleted(); return; }   // finished in another tab
         fb.textContent = e.message;
         btn.disabled = false;

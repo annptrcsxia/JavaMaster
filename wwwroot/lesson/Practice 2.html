@@ -600,6 +600,14 @@ button:focus-visible {
   color: #f3e6d8;
 }
 
+/* Shown only when the account could not save the sound setting */
+.pref-note {
+  margin: -10px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ffb199;
+}
+
 /* Toggle switch: the checkbox is hidden, the span is the track, and its :before is the knob */
 .tg {
   position: relative;
@@ -658,7 +666,7 @@ button:focus-visible {
     <p>Welcome to Java Basics 2 Practice!</p>
     <p>Here you'll practice operators and expressions. There are 5 short tasks, and each one checks what you wrote.</p>
   </div>
-  <button class="btn mid" id="start">Next</button>
+  <button class="btn mid" id="start" disabled>Loading.</button>
 </div>
 
 <div id="practice" hidden>
@@ -704,6 +712,7 @@ button:focus-visible {
   <h2>Settings</h2>
   <div class="row">Background Music<label class="tg"><input type="checkbox" id="bgT" checked onchange="setPref('backgroundMusicEnabled',this.checked)"><span></span></label></div>
   <div class="row">Sound effects<label class="tg"><input type="checkbox" id="sfxT" checked onchange="setPref('soundEffectsEnabled',this.checked)"><span></span></label></div>
+  <p class="pref-note" id="prefNote" role="status" aria-live="polite" hidden></p>
 </div></div>
 <div class="modal" id="exitModal"><div class="card">
   <h2>Exit Lesson?</h2><p>Are you sure you want to exit?<br>Your progress will not be saved.</p>
@@ -880,12 +889,76 @@ $('gear').addEventListener('click', () => openModal('settingsModal'));
 $('next').addEventListener('click', showDone);
 
 /* ---------- Settings and popups ---------- */
-function setPref(k, v) { try { localStorage.setItem(k, v); } catch (e) {} if (k === 'backgroundMusicEnabled') { v ? playBg() : $('bgMusic').pause(); } }
+function setPref(k, v) {
+  try { localStorage.setItem(k, v); } catch (e) {}
+  if (k === 'backgroundMusicEnabled') { v ? playBg() : $('bgMusic').pause(); }
+  savePref(k, v);
+}
 function playBg() {
   if (!pref('backgroundMusicEnabled')) return;
   const a = $('bgMusic'); a.volume = .3;
   a.play().catch(() => document.addEventListener('click', () => { if (pref('backgroundMusicEnabled')) a.play(); }, { once: true }));
 }
+
+/* The account stores the sound settings, so they follow the learner from one
+   device to the next. localStorage only keeps the page working before the
+   account answers, and when the server cannot be reached. */
+function prefPatch(k, v) {
+  if (k === 'backgroundMusicEnabled') return { musicOn: v };
+  if (k === 'soundEffectsEnabled') return { sfxOn: v };
+  return null;
+}
+
+const prefNotes = {};   // key -> the message to keep on screen, if any
+
+function refreshPrefNote() {
+  let message = '';
+  Object.keys(prefNotes).forEach((k) => { if (!message && prefNotes[k]) message = prefNotes[k]; });
+  const el = $('prefNote');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = !message;
+}
+
+/* One save per setting at a time, with only the newest value waiting behind
+   it, so a burst of clicks cannot land on the server out of order. */
+const prefSaves = {};   // key -> { busy: false, next: null }
+
+function savePref(k, v) {
+  if (!prefPatch(k, v) || typeof JM === 'undefined' || !JM.savePreferences) return;
+  const save = prefSaves[k] || (prefSaves[k] = { busy: false, next: null });
+  if (save.busy) { save.next = v; return; }
+  sendPref(k, v, save);
+}
+
+function sendPref(k, v, save) {
+  save.busy = true;
+  JM.savePreferences(prefPatch(k, v)).then(() => {
+    prefNotes[k] = '';
+    refreshPrefNote();
+  }).catch((err) => {
+    // Not fatal: the choice already works in this browser, so say that instead
+    // of silently undoing it.
+    console.error('Could not save the sound setting', err);
+    prefNotes[k] = 'Saved on this device only. Could not reach your account.';
+    refreshPrefNote();
+  }).then(() => {
+    save.busy = false;
+    if (save.next !== null) {
+      const next = save.next;
+      save.next = null;
+      sendPref(k, next, save);
+    }
+  });
+}
+
+window.addEventListener('jm:preferences-applied', () => {
+  const music = pref('backgroundMusicEnabled');
+  $('bgT').checked = music;
+  $('sfxT').checked = pref('soundEffectsEnabled');
+  if (music) playBg();
+  else $('bgMusic').pause();
+});
 function openModal(id) { $(id).classList.add('on'); }
 function closeModal(id) { $(id).classList.remove('on'); }
 document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('on'); }));
@@ -962,8 +1035,11 @@ async function boot() {
     const node = await api('/learn/nodes/' + NODE_ID);
     questions = node.questions || [];
     if (!questions.length) throw new Error('This practice has no questions yet.');
+    $('start').disabled = false;
+    $('start').textContent = 'Next';
   } catch (err) {
     $('start').hidden = true;
+    $('start').disabled = true;
     document.querySelector('#intro .fin-text').innerHTML = '<p>' + esc(err.status === 403
       ? 'This practice is still locked. Finish the lesson before it to unlock it.'
       : (err.message || 'This practice could not be loaded.')) + '</p>';

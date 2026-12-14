@@ -20,20 +20,24 @@ public static class DeckStudy
         return index >= 0 && index < cards.Count ? cards[index] : null;
     }
 
-    public static List<object> Questions(string cardsJson)
+    public static List<object> Questions(string cardsJson) =>
+        PlayableQuestions(cardsJson).Select(q => q.Question).ToList();
+
+    public static List<int> QuestionIndexes(string cardsJson) =>
+        PlayableQuestions(cardsJson).Select(q => q.Index).ToList();
+
+    private static IEnumerable<(int Index, object Question)> PlayableQuestions(string cardsJson)
     {
-        var list = new List<object>();
         var root = ParseCards(cardsJson);
-        if (root.ValueKind != JsonValueKind.Array) return list;
+        if (root.ValueKind != JsonValueKind.Array) yield break;
 
         var index = 0;
         foreach (var card in root.EnumerateArray())
         {
             var question = Sanitize(index, card);
-            if (question != null) list.Add(question);
+            if (question != null) yield return (index, question);
             index++;
         }
-        return list;
     }
 
     public static bool IsCorrect(JsonElement card, JsonElement answer) =>

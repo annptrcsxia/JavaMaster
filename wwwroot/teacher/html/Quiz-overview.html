@@ -312,6 +312,19 @@
             filter: brightness(1.15);
         }
 
+        .ov-btn:disabled,
+        .ov-btn:disabled:hover {
+            background: #2a2420;
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .ov-monitor:disabled,
+        .ov-monitor:disabled:hover {
+            background: #147580;
+            filter: none;
+        }
+
         .ov-when {
             margin: 10px 0 0;
             color: #EBCCA4;
@@ -446,6 +459,7 @@
                 <h2 class="ov-name" id="ovName"></h2>
                 <div class="ov-tags" id="ovTags"></div>
                 <p class="ov-when" id="ovWhen" hidden></p>
+                <p class="ov-when" id="ovNotice" hidden></p>
             </div>
 
             <!-- Share and Schedule Quiz do nothing yet -->
@@ -478,9 +492,15 @@
     </section>
 
     <section class="ov-empty" id="ovEmpty" hidden>
-        <h2>No quiz to show yet</h2>
-        <p>Publish a quiz first, then choose View quiz.</p>
+        <h2 id="ovEmptyTitle">No quiz to show yet</h2>
+        <p id="ovEmptyText">Publish a quiz first, then choose View quiz.</p>
         <a class="ov-link" href="/teacher/html/live-quizzes.html">Back to Live Quizzes</a>
+    </section>
+
+    <section class="ov-empty" id="ovError" hidden>
+        <h2>Could not load this quiz</h2>
+        <p id="ovErrorText">Something went wrong. Try again.</p>
+        <button type="button" class="ov-btn ov-monitor" id="ovRetry">Try again</button>
     </section>
   </div>
 </main>
@@ -532,16 +552,44 @@
         return node;
     }
 
-    // TEMP: reads from localStorage. Swap for API call later.
+    // Reads the quiz named by ?id. A missing or unknown quiz is not the same
+    // thing as a server failure, so the caller can show the right message.
     async function loadQuiz() {
+        const id = new URLSearchParams(location.search).get('id');
+        if (!/^\d+$/.test(id || '')) return { error: 'missing' };
         try {
-            const id = new URLSearchParams(location.search).get('id');
-            if (!/^\d+$/.test(id || '')) return null;
             const q = await JM.quiz(id);
-            return q && Array.isArray(q.cards) && q.cards.length ? q : null;
+            if (!q || !Array.isArray(q.cards) || !q.cards.length) return { error: 'notfound' };
+            return { quiz: q };
         } catch (e) {
-            return null;
+            if (e && e.status === 404) return { error: 'notfound' };
+            if (e && e.status === 403) return { error: 'forbidden' };
+            return { error: 'load' };
         }
+    }
+
+    function showQuizError(kind) {
+        $('ovQuiz').hidden = true;
+        $('ovError').hidden = true;
+        if (kind === 'missing' || kind === 'notfound') {
+            $('ovEmptyTitle').textContent = kind === 'missing' ? 'No quiz selected' : 'Quiz not found';
+            $('ovEmptyText').textContent = kind === 'missing'
+                ? 'Open a quiz from Live Quizzes to see its overview.'
+                : 'This quiz does not exist, or it is not yours.';
+            $('ovEmpty').hidden = false;
+            return;
+        }
+        $('ovEmpty').hidden = true;
+        $('ovErrorText').textContent = kind === 'forbidden'
+            ? 'Teacher access only.'
+            : 'Something went wrong loading this quiz.';
+        $('ovError').hidden = false;
+    }
+
+    function showNotice(text) {
+        const note = $('ovNotice');
+        note.textContent = text;
+        note.hidden = false;
     }
 
     function codeBox(card) {
@@ -620,6 +668,8 @@
         const has = !!q.scheduledAt;
         $('ovWhen').hidden = !has;
         if (has) $('ovWhen').textContent = 'Scheduled: ' + fmtWhen(q.scheduledAt);
+        const canSchedule = q.status !== 'live' && q.status !== 'fin';
+        $('ovSchedule').hidden = !canSchedule;
         $('ovSchedule').lastChild.textContent = has ? 'Reschedule' : 'Schedule Quiz';
         $('ovMonitor').hidden = !(q.status === 'live' || (has && isToday(q.scheduledAt) && q.status !== 'fin'));
     }
@@ -656,10 +706,21 @@
     }
 
     async function render() {
-        const quiz = await loadQuiz();
-        $('ovQuiz').hidden = !quiz;
-        $('ovEmpty').hidden = !!quiz;
-        if (!quiz) return;
+        const result = await loadQuiz();
+        if (result.error) { showQuizError(result.error); return; }
+        const quiz = result.quiz;
+
+        $('ovQuiz').hidden = false;
+        $('ovEmpty').hidden = true;
+        $('ovError').hidden = true;
+
+        if (quiz.status === 'live') {
+            $('ovEdit').disabled = true;
+            $('ovEdit').title = 'End the live quiz before editing.';
+            showNotice('This quiz is live. End it before editing.');
+        } else if (new URLSearchParams(location.search).get('notice') === 'live') {
+            showNotice('This quiz is live. End it before editing.');
+        }
 
         $('ovEdit').addEventListener('click', () => {
             location.href = '/teacher/html/Building-quiz.html?id=' + encodeURIComponent(quiz.id);
@@ -699,7 +760,22 @@
     document.addEventListener('click', e => { if (!dm.contains(e.target)) { dm.classList.remove('open'); pb.setAttribute('aria-expanded', 'false'); } });
     addEventListener('keydown', e => { if (e.key === 'Escape') { dm.classList.remove('open'); pb.setAttribute('aria-expanded', 'false'); } });
 
-    render();
+    $('ovRetry').addEventListener('click', () => location.reload());
+
+    async function boot() {
+        let me;
+        try {
+            if (!window.JMTeacher || typeof JMTeacher.requireRole !== 'function') throw new Error('Teacher tools did not load.');
+            me = await JMTeacher.requireRole();
+        } catch (err) {
+            showQuizError('load');
+            return;
+        }
+        if (!me) return;
+        render().catch(() => showQuizError('load'));
+    }
+
+    boot();
 })();
 </script>
 </body>

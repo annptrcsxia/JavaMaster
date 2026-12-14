@@ -167,25 +167,39 @@
         }
 
         .faq-question {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #e9d5ff;
+        }
+
+        .faq-toggle {
+            width: 100%;
             padding: 20px 25px;
-            cursor: pointer;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 15px;
+            background: none;
+            border: none;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
             user-select: none;
         }
 
-        .faq-question h3 {
-            font-size: 1.1rem;
-            color: #e9d5ff;
-            font-weight: 600;
+        .faq-toggle:focus-visible {
+            outline: 2px solid #a78bfa;
+            outline-offset: -2px;
+        }
+
+        .faq-label {
             flex: 1;
         }
 
         .faq-icon {
             font-size: 1.5rem;
             color: #a78bfa;
-            margin-left: 15px;
         }
 
         .faq-answer {
@@ -230,7 +244,7 @@
                 font-size: 1.5rem;
             }
 
-            .faq-question h3 {
+            .faq-question {
                 font-size: 1rem;
             }
         }
@@ -248,7 +262,7 @@
                     <!-- Center: Main Menu -->
                     <div class="nav-center">
                         <ul class="main-menu">
-                         <li><a href="Home.html">Home</a></li>
+                         <li><a href="/">Home</a></li>
                          <li><a href="Features.html">Features</a></li>
                          <li><a href="Topics.html">Topics</a></li>
                         </ul>
@@ -276,40 +290,48 @@
             <h2 class="section-title">Platform Overview</h2>
             
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>What is Java Master?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">What is Java Master?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Java Master is your gateway to learning Java—the language behind countless apps and systems. You'll master core coding fundamentals and apply them through hands-on, real-world projects.</p>
                 </div>
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>Why Java Master?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">Why Java Master?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Because it's where coding meets progress. Java Master combines gamified learning, real coding practice, and student-focused design to help you build confidence, competence, and code fluency.</p>
                 </div>
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>How does Java Master help me build real coding skills?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">How does Java Master help me build real coding skills?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>You'll learn by doing. Java Master offers interactive previews, hands-on coding tasks, and progress tracking so you can see your growth and apply your skills in real-world scenarios.</p>
                 </div>
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>What makes Java Master different from other coding platforms?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">What makes Java Master different from other coding platforms?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Java Master stands out with its gamified experience. Instead of dry lectures, you'll tackle challenges and level up through interactive gameplay that simplifies complex Java concepts.</p>
                 </div>
@@ -320,40 +342,48 @@
             <h2 class="section-title">Learning Benefits</h2>
             
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>Can I learn Java even if I've never coded before?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">Can I learn Java even if I've never coded before?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Yes! Java Master is built for absolute beginners. You don't need any prior experience—just curiosity and a willingness to learn.</p>
                 </div>
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>Do I need to follow a fixed schedule?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">Do I need to follow a fixed schedule?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Not at all. You can learn at your own pace, whether that means powering through lessons in a weekend or spreading them out over time.</p>
                 </div>
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>Is this platform suitable for students in technical fields?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">Is this platform suitable for students in technical fields?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Definitely. Java Master is tailored for tech-focused learners, with real coding environments and tools that mirror industry standards.</p>
                 </div>
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>How does Java Master support visual learners?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">How does Java Master support visual learners?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>With interactive previews, visual explanations, and instant feedback, you'll see exactly how your code works and improve through real-time guidance.</p>
                 </div>
@@ -364,10 +394,12 @@
             <h2 class="section-title">Course Details & Getting Started</h2>
             
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>What topics are covered in the beginner's guide?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">What topics are covered in the beginner's guide?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>The beginner's guide includes:</p>
                     <ul>
@@ -382,20 +414,24 @@
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>Why should I learn Java?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">Why should I learn Java?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Java is known for its versatility and power. Whether you're building mobile apps, web tools, or enterprise software, Java opens up endless possibilities in tech.</p>
                 </div>
             </div>
 
             <div class="faq-item">
-                <div class="faq-question">
-                    <h3>How do I get started with the course?</h3>
-                    <span class="faq-icon">▼</span>
-                </div>
+                <h3 class="faq-question">
+                    <button type="button" class="faq-toggle" aria-expanded="false">
+                        <span class="faq-label">How do I get started with the course?</span>
+                        <span class="faq-icon" aria-hidden="true">▼</span>
+                    </button>
+                </h3>
                 <div class="faq-answer">
                     <p>Just hit the "Get Started" button on the homepage. No experience needed—just dive in and start building your skills.</p>
                 </div>
@@ -407,19 +443,21 @@
         const faqItems = document.querySelectorAll('.faq-item');
 
         faqItems.forEach(item => {
-            const question = item.querySelector('.faq-question');
-            
-            question.addEventListener('click', () => {
+            const toggle = item.querySelector('.faq-toggle');
+
+            toggle.addEventListener('click', () => {
                 const isActive = item.classList.contains('active');
-                
+
                 // Close all items
                 faqItems.forEach(otherItem => {
                     otherItem.classList.remove('active');
+                    otherItem.querySelector('.faq-toggle').setAttribute('aria-expanded', 'false');
                 });
-                
+
                 // Open clicked item if it wasn't active
                 if (!isActive) {
                     item.classList.add('active');
+                    toggle.setAttribute('aria-expanded', 'true');
                 }
             });
         });
@@ -441,7 +479,7 @@
                     <div class="footer-column">
                         <h3>About</h3>
                             <ul>
-                                <li><a href="Home.html">Home</a></li>
+                                <li><a href="/">Home</a></li>
                                 <li><a href="Features.html">Features</a></li>
                                 <li><a href="Topics.html">Topics</a></li>
                             </ul>

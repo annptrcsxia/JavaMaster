@@ -30,7 +30,6 @@
         body {
             font-family: 'Bricolage Grotesque', sans-serif;
             min-height: 100vh;
-            padding-left: var(--sidebar-width);
             background-color: #1E1C1B;
             color: #F5EFEA;
         }
@@ -664,8 +663,8 @@
 
     <!-- Change Username Modal -->
     <div class="modal" id="changeUsernameModal">
-        <div class="modal-content change-modal">
-            <h2 class="modal-title">Change Login Username</h2>
+        <div class="modal-content change-modal" role="dialog" aria-modal="true" aria-labelledby="changeUsernameTitle">
+            <h2 class="modal-title" id="changeUsernameTitle">Change Login Username</h2>
             <div class="modal-input-group">
                 <label class="modal-input-label">Current Username</label>
                 <input type="text" class="modal-input" id="currentUsername" disabled>
@@ -687,8 +686,8 @@
 
     <!-- Change Password Modal -->
     <div class="modal" id="changePasswordModal">
-        <div class="modal-content change-modal">
-            <h2 class="modal-title">Change Password</h2>
+        <div class="modal-content change-modal" role="dialog" aria-modal="true" aria-labelledby="changePasswordTitle">
+            <h2 class="modal-title" id="changePasswordTitle">Change Password</h2>
             <div class="modal-input-group">
                 <label class="modal-input-label">Current Password</label>
                 <input type="password" class="modal-input" id="currentPassword" autocomplete="current-password">
@@ -707,8 +706,8 @@
 
     <!-- Delete Account Modal -->
     <div class="modal" id="deleteAccountModal">
-        <div class="modal-content change-modal">
-            <h2 class="modal-title">Delete Account</h2>
+        <div class="modal-content change-modal" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
+            <h2 class="modal-title" id="deleteAccountTitle">Delete Account</h2>
             <p class="section-subtitle">This cannot be undone. Your decks and history stay, but your name and personal details are removed.</p>
             <div class="modal-input-group">
                 <label class="modal-input-label">Confirm your password</label>
@@ -722,7 +721,7 @@
     </div>
 
     <!-- Success Notification -->
-    <div class="notification" id="notification"></div>
+    <div class="notification" id="notification" role="status" aria-live="polite"></div>
 
 
     <script src="/js/notification-manager.js"></script>
@@ -747,19 +746,67 @@
                 document.getElementById('displayNameDisplay').value = me.fullName || '';
             } catch (e) {
                 console.error('Could not load the profile from the server', e);
+                showNotification('Could not load your account details. Reload the page to try again.', 'error');
             }
         }
+
+        // Every modal opens with the keyboard on its first field, closes with
+        // Escape, and gives focus back to the button that opened it.
+        const modalOpeners = new WeakMap();
+
+        function openModal(modal, focusId) {
+            modalOpeners.set(modal, document.activeElement);
+            modal.classList.add('active');
+
+            const target = focusId ? document.getElementById(focusId) : null;
+            if (target) target.focus();
+        }
+
+        function closeModal(modal) {
+            modal.classList.remove('active');
+
+            const opener = modalOpeners.get(modal);
+            modalOpeners.delete(modal);
+            if (opener && typeof opener.focus === 'function') opener.focus();
+        }
+
+        document.addEventListener('keydown', function (e) {
+            const modal = document.querySelector('.modal.active');
+            if (!modal) return;
+
+            if (e.key === 'Escape') {
+                closeModal(modal);
+                return;
+            }
+
+            if (e.key !== 'Tab') return;
+
+            const focusable = Array.prototype.filter.call(
+                modal.querySelectorAll('button, input, select, textarea, a[href]'),
+                function (element) { return !element.disabled; });
+            if (!focusable.length) return;
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
 
         function openChangeUsernameModal() {
             document.getElementById('currentUsername').value =
                 document.getElementById('usernameDisplay').value;
             document.getElementById('newUsername').value = '';
             document.getElementById('usernamePassword').value = '';
-            document.getElementById('changeUsernameModal').classList.add('active');
+            openModal(document.getElementById('changeUsernameModal'), 'newUsername');
         }
 
         function closeChangeUsernameModal() {
-            document.getElementById('changeUsernameModal').classList.remove('active');
+            closeModal(document.getElementById('changeUsernameModal'));
         }
 
         async function saveUsername() {
@@ -802,11 +849,11 @@
         function openPasswordModal() {
             document.getElementById('currentPassword').value = '';
             document.getElementById('newPassword').value = '';
-            document.getElementById('changePasswordModal').classList.add('active');
+            openModal(document.getElementById('changePasswordModal'), 'currentPassword');
         }
 
         function closePasswordModal() {
-            document.getElementById('changePasswordModal').classList.remove('active');
+            closeModal(document.getElementById('changePasswordModal'));
         }
 
         async function savePassword() {
@@ -831,11 +878,11 @@
 
         function openDeleteModal() {
             document.getElementById('deletePassword').value = '';
-            document.getElementById('deleteAccountModal').classList.add('active');
+            openModal(document.getElementById('deleteAccountModal'), 'deletePassword');
         }
 
         function closeDeleteModal() {
-            document.getElementById('deleteAccountModal').classList.remove('active');
+            closeModal(document.getElementById('deleteAccountModal'));
         }
 
         async function deleteAccount() {
@@ -862,8 +909,9 @@
 
         // Close modals when clicking outside.
         ['changePasswordModal', 'deleteAccountModal'].forEach(function (id) {
-            document.getElementById(id).addEventListener('click', function (e) {
-                if (e.target === this) this.classList.remove('active');
+            const modal = document.getElementById(id);
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal(modal);
             });
         });
 
@@ -893,18 +941,43 @@
         // The account stores the choices; localStorage keeps the sounds working
         // on lesson and deck pages that read the browser value.
         // ============================================
+        // Each switch saves on its own. Changes for one setting wait their turn,
+        // so a slow request from an earlier flip can never land after a newer
+        // one and leave the account on the value the learner replaced.
+        const preferenceFields = {
+            musicOn: { checkbox: 'bgMusicToggle', cache: 'backgroundMusicEnabled' },
+            sfxOn: { checkbox: 'soundEffectsToggle', cache: 'soundEffectsEnabled' },
+            notifSoundOn: { checkbox: 'notifSoundToggle', cache: 'notificationSoundsEnabled' }
+        };
+
+        const preferenceSaves = {};
+
+        function preferenceSave(key) {
+            if (!preferenceSaves[key]) {
+                preferenceSaves[key] = { busy: false, pending: null, confirmed: null };
+            }
+            return preferenceSaves[key];
+        }
+
+        // Puts a switch and the browser copy back on a value the account has.
+        function setPreference(key, isEnabled) {
+            const field = preferenceFields[key];
+            const checkbox = document.getElementById(field.checkbox);
+            if (checkbox) checkbox.checked = isEnabled;
+            localStorage.setItem(field.cache, isEnabled);
+        }
+
+        // Fills the switches from the account. A switch the learner already
+        // changed while the page was loading is left alone.
         function applyPreferences(prefs) {
-            const musicOn = prefs.musicOn !== false;
-            const sfxOn = prefs.sfxOn !== false;
-            const notifOn = prefs.notifSoundOn !== false;
+            Object.keys(preferenceFields).forEach(function (key) {
+                const save = preferenceSave(key);
+                if (save.busy || save.pending) return;
 
-            document.getElementById('bgMusicToggle').checked = musicOn;
-            document.getElementById('soundEffectsToggle').checked = sfxOn;
-            document.getElementById('notifSoundToggle').checked = notifOn;
-
-            localStorage.setItem('backgroundMusicEnabled', musicOn);
-            localStorage.setItem('soundEffectsEnabled', sfxOn);
-            localStorage.setItem('notificationSoundsEnabled', notifOn);
+                const isEnabled = prefs[key] !== false;
+                save.confirmed = isEnabled;
+                setPreference(key, isEnabled);
+            });
         }
 
         async function loadPreferences() {
@@ -921,19 +994,51 @@
             }
         }
 
-        async function savePreference(patch, message) {
-            try {
-                await JM.savePreferences(patch);
-                showNotification(message);
-            } catch (e) {
-                showNotification(e.message || 'Could not save that setting', 'error');
+        function queuePreference(key, isEnabled, message) {
+            const save = preferenceSave(key);
+            save.pending = { isEnabled: isEnabled, message: message };
+
+            if (!save.busy) flushPreference(key);
+        }
+
+        async function flushPreference(key) {
+            const save = preferenceSave(key);
+            if (save.busy) return;
+            save.busy = true;
+
+            while (save.pending) {
+                const job = save.pending;
+                save.pending = null;
+
+                const patch = {};
+                patch[key] = job.isEnabled;
+
+                try {
+                    await JM.savePreferences(patch);
+                    save.confirmed = job.isEnabled;
+
+                    // Only announce the value the learner landed on, not every
+                    // intermediate flip in a quick sequence.
+                    if (!save.pending) showNotification(job.message);
+                } catch (e) {
+                    showNotification(e.message || 'Could not save that setting', 'error');
+
+                    // Put the switch back only when no newer flip is waiting.
+                    // Otherwise the next pass saves the value the learner chose.
+                    if (!save.pending) {
+                        const restore = save.confirmed === null ? !job.isEnabled : save.confirmed;
+                        setPreference(key, restore);
+                    }
+                }
             }
+
+            save.busy = false;
         }
 
         function toggleBackgroundMusic(checkbox) {
             const isEnabled = checkbox.checked;
             localStorage.setItem('backgroundMusicEnabled', isEnabled);
-            savePreference({ musicOn: isEnabled },
+            queuePreference('musicOn', isEnabled,
                 'Background music ' + (isEnabled ? 'enabled' : 'disabled'));
         }
 
@@ -945,14 +1050,14 @@
                 playTestSound();
             }
 
-            savePreference({ sfxOn: isEnabled },
+            queuePreference('sfxOn', isEnabled,
                 'Sound effects ' + (isEnabled ? 'enabled' : 'disabled'));
         }
 
         function toggleNotificationSounds(checkbox) {
             const isEnabled = checkbox.checked;
             localStorage.setItem('notificationSoundsEnabled', isEnabled);
-            savePreference({ notifSoundOn: isEnabled },
+            queuePreference('notifSoundOn', isEnabled,
                 'Notification sounds ' + (isEnabled ? 'enabled' : 'disabled'));
         }
 

@@ -62,7 +62,7 @@
             <!-- outline + tail: drawn automatically by the script below -->
             <svg class="speech-bubble-shape" id="bubbleShape" aria-hidden="true"><path id="bubblePath"></path></svg>
             <!-- GREETING TEXT: filled in by the script below (see "GREETINGS" there) -->
-            <p id="greetingText">It's a brand new day @User01!</p>
+            <p id="greetingText">It's a brand new day!</p>
         </div>
 
         <!-- Jump Back In -->
@@ -74,10 +74,10 @@
             <div class="progress-track">
                 <div class="progress-fill" id="courseProgressFill"></div>
             </div>
-            <span class="progress-label" id="courseProgressLabel">20%</span>
+            <span class="progress-label" id="courseProgressLabel">-</span>
 
             <h3 class="course-title">Java</h3>
-            <p class="course-next">Next exercise: Data types</p>
+            <p class="course-next">Next exercise: -</p>
 
             <a href="Learn.html" class="continue-btn">Continue Learning</a>
         </section>
@@ -159,12 +159,19 @@
         var typingTimer = null;
 
         // The name in the greeting comes from the server, like the rest of the
-        // player data. It is filled in once the player has been read.
-        var playerName = 'User01';
+        // player data. It stays empty until the account has been read, so the
+        // bubble never greets a name the player does not have.
+        var playerName = '';
 
         function setGreeting(message) {
-            var name = playerName;
-            var text = message.replace('{user}', '@' + name);
+            var text;
+            if (playerName) {
+                text = message.replace('{user}', '@' + playerName);
+            } else {
+                // No name yet, or the account could not be read: drop the
+                // "@name" part rather than type a placeholder.
+                text = message.replace(/,?\s*\{user\}/g, '');
+            }
             var el = document.getElementById('greetingText');
 
             clearTimeout(typingTimer);
@@ -241,39 +248,51 @@
 
 
         // Player numbers come from the server: coins, power-ups, and Learn progress
+        function setCourseProgress(percent, message) {
+            const fill = document.getElementById('courseProgressFill');
+            const label = document.getElementById('courseProgressLabel');
+            if (percent === null) {
+                label.textContent = '-';        // unknown, not "no progress"
+            } else {
+                fill.style.width = percent + '%';
+                label.textContent = percent + '%';
+            }
+            document.querySelector('.course-next').textContent = message;
+        }
+
         async function loadHome() {
             try {
                 const me = await JM.me();
-                document.getElementById('coinAmount').textContent = me.coins;
-                document.getElementById('hpCount').textContent = me.inventory.HEAL_POTION ?? 0;
-                document.getElementById('hintCount').textContent = me.inventory.HINT ?? 0;
-                document.getElementById('streakCount').textContent = me.inventory.STREAK_REPAIR ?? 0;
+                const inventory = me.inventory || {};
 
-                // The greeting uses the name from the account, so it waits for
-                // the player to be read before it is typed out.
-                playerName = me.fullName || 'User01';
-                setGreeting(greetings[new Date().getDay()]);
+                playerName = me.fullName || me.username || '';
+                document.getElementById('coinAmount').textContent = me.coins;
+                document.getElementById('hpCount').textContent = inventory.HEAL_POTION ?? 0;
+                document.getElementById('hintCount').textContent = inventory.HINT ?? 0;
+                document.getElementById('streakCount').textContent = inventory.STREAK_REPAIR ?? 0;
             } catch (e) {
                 console.error('Could not load player data', e);
-                // The server could not be reached, so the greeting keeps the
-                // default name.
-                setGreeting(greetings[new Date().getDay()]);
+                playerName = '';
             }
+
+            // The greeting is typed either way. Without a name it leaves the
+            // "@name" part out instead of showing a placeholder.
+            setGreeting(greetings[new Date().getDay()]);
 
             try {
                 const path = await api('/learn/path');
                 const section = path.find(s => s.nodes.length > 0);
-                if (section) {
-                    const done = section.nodes.filter(n => n.status === 'Completed').length;
-                    const percent = Math.round(done / section.nodes.length * 100);
-                    const next = section.nodes.find(n => n.status === 'Unlocked');
-                    document.getElementById('courseProgressFill').style.width = percent + '%';
-                    document.getElementById('courseProgressLabel').textContent = percent + '%';
-                    document.querySelector('.course-next').textContent =
-                        next ? 'Next exercise: ' + next.title : 'Course complete!';
+                if (!section) {
+                    setCourseProgress(0, 'No lessons unlocked yet.');
+                    return;
                 }
+                const done = section.nodes.filter(n => n.status === 'Completed').length;
+                const percent = Math.round(done / section.nodes.length * 100);
+                const next = section.nodes.find(n => n.status === 'Unlocked');
+                setCourseProgress(percent, next ? 'Next exercise: ' + next.title : 'Course complete!');
             } catch (e) {
                 console.error('Could not load Learn progress', e);
+                setCourseProgress(null, 'Could not load your progress.');
             }
         }
         loadHome();

@@ -121,12 +121,21 @@
             </div>
         </section>
 
+        <!-- Shown only when the server could not answer, so the cards never
+             present zeroes as if they were the learner's real progress -->
+        <div class="load-status" id="loadStatus" role="status" aria-live="polite" hidden
+             style="left: calc(564 * var(--u)); bottom: calc(40 * var(--u)); width: calc(1135 * var(--u)); box-sizing: border-box; align-items: center; gap: calc(16 * var(--u)); padding: calc(14 * var(--u)) calc(22 * var(--u)); border-radius: calc(20 * var(--u)); background: #2f2723; border: 1px solid #6E4A3A; color: #f1e6da; font-size: calc(15 * var(--u));">
+            <span id="loadStatusText" style="flex: 1">We couldn't load your progress.</span>
+            <button type="button" id="loadRetry"
+                    style="padding: calc(8 * var(--u)) calc(18 * var(--u)); border-radius: calc(12 * var(--u)); border: 1px solid #e8a43c; background: transparent; color: #e8a43c; font: inherit; font-weight: 600; cursor: pointer;">Try again</button>
+        </div>
+
     </main>
 
     <!-- Streak Repair confirm dialog -->
     <div class="repair-overlay is-hidden" id="repairOverlay">
         <div class="repair-modal" role="dialog" aria-modal="true" aria-labelledby="repairTitle">
-            <h3 id="repairTitle">Use 1 Streak Repair to bring back your -day streak?</h3>
+            <h3 id="repairTitle">Use a Streak Repair?</h3>
             <p>Repair before you play today. If you play first, your streak restarts at 1 and the old one is gone.</p>
             <div class="repair-actions">
                 <button type="button" class="repair-cancel" id="repairCancel">Cancel</button>
@@ -158,7 +167,7 @@
     <script>
 
         window.addEventListener('storage', function(e) {
-            if (e.key === 'coins') {
+            if (e.key === 'coins' && typeof loadCoinsDisplay === 'function') {
                 loadCoinsDisplay();
             }
         });
@@ -173,6 +182,7 @@
         let secondsUntilReset = null;  // until the next streak day
         let streakGoal = 7;            // the next milestone the bar fills toward
         let resetAt = 0;
+        let playerState = 'loading';   // 'loading' | 'ready' | 'error'
 
         const WEEK_DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
         const MILESTONES = [7, 14, 30, 60, 100];
@@ -229,31 +239,37 @@
         }
 
         function updateUI() {
+            const ready = playerState === 'ready';
             const currentLevel = getCurrentRank();
             const xpProgress = ((totalXP - currentLevel.xpRange[0]) / (currentLevel.xpRange[1] - currentLevel.xpRange[0])) * 100;
 
             // Streak: the bar fills toward the next milestone (7, 14, 30, 60, 100)
             streakGoal = MILESTONES.find(m => m > streakDays) || streakDays || 7;
             const streakFill = document.getElementById('streakProgress');
-            document.getElementById('streakNumber').textContent = streakDays;
-            document.getElementById('streakLabel').textContent = `${streakDays} / ${streakGoal} days`;
-            streakFill.style.width = (streakDays / streakGoal * 100) + '%';
-            streakFill.classList.toggle('started', streakDays > 0);
+            document.getElementById('streakNumber').textContent = ready ? streakDays : '—';
+            document.getElementById('streakLabel').textContent =
+                ready ? `${streakDays} / ${streakGoal} days` : `— / ${streakGoal} days`;
+            streakFill.style.width = ready ? (streakDays / streakGoal * 100) + '%' : '0%';
+            streakFill.classList.toggle('started', ready && streakDays > 0);
 
             // Played today vs not
-            document.getElementById('streakCard').classList.toggle('is-played', activeToday);
+            document.getElementById('streakCard').classList.toggle('is-played', ready && activeToday);
             updateCoffeeIcon();
-            document.getElementById('statusIcon').textContent = activeToday ? '✓' : '';
-            document.getElementById('statusText').textContent = activeToday
-                ? `Counted today. Come back tomorrow to reach day ${streakDays + 1}.`
-                : (repairInfo && repairInfo.canRepair)
-                    ? `Use a streak repair to bring back your ${repairInfo.lostStreak}-day streak.`
-                    : streakDays > 0
-                        ? `Play today to keep your streak and reach day ${streakDays + 1}.`
-                        : 'Play today to start your streak.';
+            document.getElementById('statusIcon').textContent = ready && activeToday ? '✓' : '';
+            document.getElementById('statusText').textContent = !ready
+                ? (playerState === 'error'
+                    ? "We couldn't load your progress just now."
+                    : 'Loading your progress…')
+                : activeToday
+                    ? `Counted today. Come back tomorrow to reach day ${streakDays + 1}.`
+                    : (repairInfo && repairInfo.canRepair)
+                        ? `Use a streak repair to bring back your ${repairInfo.lostStreak}-day streak.`
+                        : streakDays > 0
+                            ? `Play today to keep your streak and reach day ${streakDays + 1}.`
+                            : 'Play today to start your streak.';
 
-            renderWeek(streakDays, activeToday, serverToday);
-            resetAt = secondsUntilReset != null ? Date.now() + secondsUntilReset * 1000 : 0;
+            renderWeek(ready ? streakDays : 0, ready && activeToday, ready ? serverToday : null);
+            resetAt = ready && secondsUntilReset != null ? Date.now() + secondsUntilReset * 1000 : 0;
             updateTimer();
 
             updateRepairPill();
@@ -263,11 +279,11 @@
             const xpPct = Number.isFinite(xpProgress)
                 ? Math.max(0, Math.min(xpProgress, 100))
                 : 0;
-            document.getElementById('levelTitle').textContent = currentLevel.name;
+            document.getElementById('levelTitle').textContent = ready ? currentLevel.name : '—';
             document.getElementById('levelXPText').textContent =
-                `${totalXP}/${currentLevel.xpRange[1]} XP`;
-            xpFill.style.width = xpPct + '%';
-            xpFill.classList.toggle('started', totalXP > 0);
+                ready ? `${totalXP}/${currentLevel.xpRange[1]} XP` : '— XP';
+            xpFill.style.width = ready ? xpPct + '%' : '0%';
+            xpFill.classList.toggle('started', ready && totalXP > 0);
 
             // Circular gauge in the reference style: 2π × 18 ≈ 113.1
             const ringFill = document.getElementById('xpRingFill');
@@ -275,12 +291,27 @@
                 const circumference = 2 * Math.PI * 18;
                 ringFill.style.strokeDasharray = circumference;
                 ringFill.style.strokeDashoffset =
-                    circumference * (1 - xpPct / 100);
+                    circumference * (1 - (ready ? xpPct : 0) / 100);
             }
             const ringValue = document.getElementById('xpRingValue');
-            if (ringValue) ringValue.textContent = Math.round(xpPct) + '%';
+            if (ringValue) ringValue.textContent = ready ? Math.round(xpPct) + '%' : '—';
 
             document.getElementById('rankIcon').src = currentLevel.iconPath;
+        }
+
+        // A failed read leaves the cards as placeholders and offers a retry,
+        // instead of showing 0 and "Starter" as if they were real numbers.
+        function updateLoadStatus() {
+            const box = document.getElementById('loadStatus');
+            if (!box) return;
+            const failed = playerState === 'error';
+            box.hidden = !failed;
+            box.style.display = failed ? 'flex' : '';
+            const retry = document.getElementById('loadRetry');
+            if (retry) {
+                retry.disabled = playerState === 'loading';
+                retry.textContent = playerState === 'loading' ? 'Trying…' : 'Try again';
+            }
         }
 
         // ---------- Streak Repair (numbers come from the server, like Home and Shop) ----------
@@ -378,31 +409,68 @@
             })(start);
         }
 
+        let repairing = false;   // true while a repair request is in flight
+
         async function useStreakRepair() {
-            const restored = repairInfo.lostStreak;
+            if (repairing || !repairInfo) return;
+            repairing = true;
+
+            const lost = repairInfo.lostStreak;
+            const pill = document.getElementById('repairPill');
+            pill.disabled = true;
+
+            let result;
             try {
-                // The server checks the inventory, removes 1 Streak Repair and restores the streak
-                await api('/streak/repair', { method: 'POST' });
+                // The server checks the inventory, removes 1 Streak Repair and
+                // restores the streak. Its answer carries the numbers that count.
+                result = await api('/streak/repair', { method: 'POST' });
             } catch (e) {
+                repairing = false;
+                pill.disabled = false;
                 showToast(e.message, 'info');
                 return;
             }
 
-            // Read the streak back from the server rather than assuming it.
-            const me = await JM.me();
-            streakDays  = me.streak ?? 0;
-            totalXP     = me.totalXp ?? 0;
-            activeToday = !!me.activeToday;
-            serverToday = me.serverToday ?? serverToday;
-            secondsUntilReset = me.secondsUntilReset ?? secondsUntilReset;
-            repairInfo  = readRepairInfo(me);
+            // The repair went through, so one is spent and it cannot be used
+            // again. Recording that now stops a second click from offering it.
+            const restored = result && result.streak != null ? result.streak : lost;
+            const repairsLeft = result && result.repairsLeft != null
+                ? result.repairsLeft
+                : Math.max(0, (repairInfo.repairs || 0) - 1);
+            repairInfo.repairs = repairsLeft;
+            repairInfo.canRepair = false;
+            repairInfo.missedDays = 0;
+            repairInfo.lostStreak = 0;
+
+            // Read the rest back from the server rather than assuming it. If
+            // only this follow-up fails, the repair still worked, so the numbers
+            // above stand and the page stays usable.
+            let refreshed = true;
+            try {
+                const me = await JM.me();
+                streakDays  = me.streak ?? restored;
+                totalXP     = me.totalXp ?? totalXP;
+                activeToday = !!me.activeToday;
+                serverToday = me.serverToday ?? serverToday;
+                secondsUntilReset = me.secondsUntilReset ?? secondsUntilReset;
+                repairInfo  = readRepairInfo(me);
+            } catch (e) {
+                refreshed = false;
+                console.error('Could not refresh the player after the repair', e);
+                streakDays = restored;
+            }
+
+            repairing = false;
+            pill.disabled = false;
             updateRepairPill();
 
             animateStreak(restored, function() {
                 updateUI();
+                const left = repairInfo ? repairInfo.repairs : repairsLeft;
                 showToast(
                     `You used 1 streak repair. Your ${restored}-day streak is safe. ` +
-                    `${repairInfo.repairs} ${repairInfo.repairs === 1 ? 'repair' : 'repairs'} left.`,
+                    `${left} ${left === 1 ? 'repair' : 'repairs'} left.` +
+                    (refreshed ? '' : ' Reload the page to see the latest numbers.'),
                     'repair', 'Streak Restored');
             });
         }
@@ -434,7 +502,12 @@
         // The server keeps the streak. Reading it from the API means this page
         // can never award a streak bonus the server did not award, and can never
         // show a streak the server has already lost.
-        async function loadPlayer() {
+        async function loadPlayer(quiet) {
+            if (!quiet) {
+                playerState = 'loading';
+                updateUI();
+                updateLoadStatus();
+            }
             try {
                 const me = await JM.me();
                 streakDays  = me.streak ?? 0;
@@ -451,16 +524,23 @@
                     };
                 }
                 repairInfo = readRepairInfo(me);
+                playerState = 'ready';
             } catch (e) {
                 console.error('Could not load the player from the server', e);
+                playerState = 'error';
             }
             updateUI();
             updateRepairPill();
+            updateLoadStatus();
         }
+
+        document.getElementById('loadRetry').addEventListener('click', function() {
+            loadPlayer();
+        });
 
         // Coming back from a lesson should show the numbers the server has now.
         window.addEventListener('pageshow', function(e) {
-            if (e.persisted) loadPlayer();
+            if (e.persisted) loadPlayer(true);
         });
 
         loadPlayer();

@@ -4,6 +4,7 @@ using JavaMaster.Api.Data;
 using JavaMaster.Api.Entities;
 using JavaMaster.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace JavaMaster.Api.Controllers;
@@ -103,14 +104,14 @@ public class QuizzesController : ControllerBase
             Share = v.share,
             CoverNumber = req.Cover,
             Status = "dr",
-            Code = await NewCodeAsync(),
             CreatedAt = now,
             UpdatedAt = now,
             Items = v.items
         };
 
-        _db.Quizzes.Add(quiz);
-        await _db.SaveChangesAsync();
+        if (!await AddWithNewCodeAsync(quiz))
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { error = "Could not create the quiz right now. Try again." });
 
         return StatusCode(201, ToDetail(quiz, v.items));
     }
@@ -262,14 +263,40 @@ public class QuizzesController : ControllerBase
 
     // ---------- Code ----------
 
-    private async Task<string> NewCodeAsync()
+    private const int QuizCodeAttempts = 5;
+
+    private async Task<bool> AddWithNewCodeAsync(Quiz quiz)
     {
-        while (true)
+        for (var attempt = 0; attempt < QuizCodeAttempts; attempt++)
         {
             var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            if (!await _db.Quizzes.AnyAsync(q => q.Code == code)) return code;
+            if (await _db.Quizzes.AnyAsync(q => q.Code == code))
+                continue;
+
+            quiz.Code = code;
+            _db.Quizzes.Add(quiz);
+
+            try
+            {
+                await _db.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException ex) when (IsDuplicateCode(ex))
+            {
+                // Another request inserted the same code after the check.
+                foreach (var item in quiz.Items)
+                    _db.Entry(item).State = EntityState.Detached;
+                _db.Entry(quiz).State = EntityState.Detached;
+            }
         }
+
+        return false;
     }
+
+    private static bool IsDuplicateCode(DbUpdateException ex) =>
+        ex.GetBaseException() is SqlException sql
+        && sql.Number is 2601 or 2627
+        && sql.Message.Contains("IX_Quizzes_Code", StringComparison.Ordinal);
 
     // ---------- Validation ----------
 

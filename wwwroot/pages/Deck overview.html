@@ -352,6 +352,13 @@
             text-decoration: none;
         }
 
+        .ov-retry {
+            margin-right: 10px;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
         @media (max-width: 700px) {
             .ov-head {
                 padding-left: 0;
@@ -427,6 +434,8 @@
         <div class="ov">
             <h1 class="ov-title">Deck Overview</h1>
 
+            <p class="ov-board-empty" id="ovLoading">Loading deck…</p>
+
             <section id="ovDeck" hidden>
                 <img class="ov-cover" id="ovCover" alt="">
 
@@ -472,6 +481,13 @@
                 <p>Publish a deck first, then choose View deck.</p>
                 <a class="ov-link" href="Lobby.html">Back to Lobby</a>
             </section>
+
+            <section class="ov-empty" id="ovError" hidden>
+                <h2 id="ovErrorTitle">Could not load this deck</h2>
+                <p id="ovErrorMessage">Check your connection, then try again.</p>
+                <button type="button" class="ov-link ov-retry" id="ovRetry">Try again</button>
+                <a class="ov-link" href="Lobby.html">Back to Lobby</a>
+            </section>
         </div>
     </main>
 
@@ -494,15 +510,25 @@
 
         // The deck is chosen by the id in the address, for example  Deck overview.html?id=12
         async function loadDeck() {
+            const id = new URLSearchParams(location.search).get('id');
+            if (!id) return { empty: true };
+
             try {
-                const id = new URLSearchParams(location.search).get('id');
-                if (!id) return null;
                 const deck = await api('/decks/' + encodeURIComponent(id));
-                return deck && (deck.isOwner
-                    ? (Array.isArray(deck.cards) && deck.cards.length > 0)
-                    : true) ? deck : null;
+                if (!deck) return { empty: true };
+                // An owner's deck with no cards has nothing to list.
+                if (deck.isOwner && !(Array.isArray(deck.cards) && deck.cards.length > 0)) return { empty: true };
+                return { deck };
             } catch (e) {
-                return null;
+                console.error('Could not load the deck', e);
+                const notFound = !!(e && e.status === 404);
+                return {
+                    error: true,
+                    notFound: notFound,
+                    message: notFound
+                        ? 'This deck may have been deleted, or it may be private.'
+                        : (e && e.status && e.message) || 'Check your connection, then try again.'
+                };
             }
         }
 
@@ -641,10 +667,17 @@
         }
 
         async function render() {
-            const deck = await loadDeck();
+            const result = await loadDeck();
+            const deck = result.deck;
             deckState = deck;
+            $('ovLoading').hidden = true;
             $('ovDeck').hidden = !deck;
-            $('ovEmpty').hidden = !!deck;
+            $('ovEmpty').hidden = !result.empty;
+            $('ovError').hidden = !result.error;
+            if (result.error) {
+                $('ovErrorTitle').textContent = result.notFound ? 'Deck not found' : 'Could not load this deck';
+                $('ovErrorMessage').textContent = result.message;
+            }
             if (!deck) return;
             $('ovTabs').hidden = false;
             $('ovShare').hidden = !deck.isOwner;
@@ -686,6 +719,8 @@
                 deck.cards.forEach(c => list.appendChild(renderCard(c)));
             }
         }
+
+        $('ovRetry').addEventListener('click', () => location.reload());
 
         render();
     })();

@@ -12,6 +12,11 @@ public static class TestContent
 {
     public const string QuestionCode = "final-test.project";
 
+    // The wording used before the units step was named. It is only replaced when
+    // the row still matches it, so a professor's rewrite is never overwritten.
+    public const string LegacyPrompt = "Build the Student Information project: print the heading, create the variables, and print the four details.";
+    public const string ProjectPrompt = "Build the Student Information project: print the heading, create the String, int and double variables, calculate unitsEnrolled as 6 + 18, and print the four details.";
+
     public static async Task SeedAsync(AppDbContext db)
     {
         var node = await db.LearnNodes
@@ -42,7 +47,7 @@ public static class TestContent
                 Topic = topic,
                 Purpose = QuestionPurpose.Lesson,
                 Type = QuestionType.Project,
-                Prompt = "Build the Student Information project: print the heading, create the variables, and print the four details.",
+                Prompt = ProjectPrompt,
                 Payload = "{}",
                 AnswerKey = System.Text.Json.JsonSerializer.Serialize(new
                 {
@@ -54,6 +59,12 @@ public static class TestContent
                 IsActive = true
             };
             db.Questions.Add(question);
+        }
+        else if (question.Prompt == LegacyPrompt)
+        {
+            // Databases seeded before the units step was named get the clarified
+            // prompt, but only while the row still has the old seeded wording.
+            question.Prompt = ProjectPrompt;
         }
 
         if (!node.NodeQuestions.Any(nq => nq.QuestionId == question.Id))

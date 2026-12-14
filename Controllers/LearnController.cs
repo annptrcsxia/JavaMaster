@@ -187,8 +187,11 @@ public class LearnController : ControllerBase
         if (node == null) return NotFound(new { error = "Lesson not found." });
         if (!unlocked) return StatusCode(403, new { error = "This node is locked." });
 
+        // Only an active question linked to this node can be answered; an
+        // inactive one is not part of the lesson any more.
         var inNode = await _db.NodeQuestions
-            .AnyAsync(nq => nq.LearnNodeId == req.NodeId && nq.QuestionId == questionId);
+            .AnyAsync(nq => nq.LearnNodeId == req.NodeId && nq.QuestionId == questionId
+                            && nq.Question!.IsActive);
         if (!inNode) return BadRequest(new { error = "Question is not part of this node." });
 
         var q = await _db.Questions.FindAsync(questionId);
@@ -214,6 +217,16 @@ public class LearnController : ControllerBase
                     error = "The Final Test needs the Java compiler, but it is turned off for this demo."
                 });
 
+            // Nothing can be graded without code, and a project larger than the
+            // runner accepts is refused instead of being silently marked wrong.
+            if (string.IsNullOrWhiteSpace(code))
+                return BadRequest(new { error = "Paste your project code before checking it." });
+            if (code.Length > JavaRunnerService.MaxCodeChars)
+                return BadRequest(new
+                {
+                    error = $"Your project code is longer than {JavaRunnerService.MaxCodeChars} characters. Shorten it and try again."
+                });
+
             if (!_runner.CompilerAvailable)
                 return StatusCode(503, new
                 {
@@ -226,14 +239,11 @@ public class LearnController : ControllerBase
                     error = "Too many code runs. Please wait a minute and try again."
                 });
 
-            if (!string.IsNullOrWhiteSpace(code) && code.Length <= 5000)
+            try { run = await _runner.CompileAndRunAsync(code); }
+            catch (Exception ex)
             {
-                try { run = await _runner.CompileAndRunAsync(code); }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine("Java runner failed: " + ex.Message);
-                    runnerFailed = true;
-                }
+                Console.Error.WriteLine("Java runner failed: " + ex.Message);
+                runnerFailed = true;
             }
 
             if (runnerFailed)
@@ -279,7 +289,7 @@ public class LearnController : ControllerBase
         var help = q.Explanation;
 
         if (compilerEnabled && !runnerFailed && run == null
-            && !string.IsNullOrWhiteSpace(code) && code.Length <= 5000)
+            && JavaRunnerService.IsRunnableCode(code))
         {
             if (!_runner.CompilerAvailable)
             {

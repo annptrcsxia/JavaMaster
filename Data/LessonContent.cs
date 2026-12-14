@@ -256,14 +256,35 @@ public static class LessonContent
                 await db.SaveChangesAsync();
             }
 
-            var links = node.NodeQuestions.OrderBy(nq => nq.SortOrder).ToList();
+            // Questions that were seeded before codes existed are adopted by
+            // their prompt and type, never by their position in the node. Content
+            // a professor reordered or rewrote therefore keeps its own identity
+            // instead of silently wearing another question's code.
+            var usedCodes = (await db.Questions
+                    .Where(q => q.Code != null)
+                    .Select(q => q.Code!)
+                    .ToListAsync())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            // Questions that were seeded before codes existed are adopted rather
-            // than duplicated, so upgrading does not throw the content away.
-            for (int i = 0; i < lesson.Questions.Length && i < links.Count; i++)
+            var adoptable = node.NodeQuestions
+                .Where(nq => nq.Question != null
+                    && nq.Question.Code == null
+                    && nq.Question.OwnerUserId == null
+                    && nq.Question.Purpose == QuestionPurpose.Lesson)
+                .ToList();
+
+            foreach (var def in lesson.Questions)
             {
-                var existing = links[i].Question;
-                if (existing != null && existing.Code == null) existing.Code = lesson.Questions[i].Code;
+                if (usedCodes.Contains(def.Code)) continue;
+
+                var match = adoptable
+                    .Where(nq => nq.Question!.Prompt == def.Prompt && nq.Question.Type == def.Type)
+                    .ToList();
+                if (match.Count != 1) continue;
+
+                match[0].Question!.Code = def.Code;
+                adoptable.Remove(match[0]);
+                usedCodes.Add(def.Code);
             }
             await db.SaveChangesAsync();
 

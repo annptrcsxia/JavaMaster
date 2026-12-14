@@ -38,9 +38,16 @@ public class NotificationsController : ControllerBase
             })
             .ToListAsync();
 
+        // The badge must reflect every unread row, not just the ones on this
+        // page; otherwise older unread notifications stop being counted once
+        // the list is longer than 50.
+        var unread = await _db.Notifications
+            .AsNoTracking()
+            .CountAsync(n => n.UserId == user.Id && !n.IsRead);
+
         return Ok(new
         {
-            unread = notifications.Count(n => !n.IsRead),
+            unread,
             notifications
         });
     }

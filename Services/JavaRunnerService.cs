@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace JavaMaster.Api.Services;
@@ -23,6 +24,21 @@ public class RunResult
 /// </summary>
 public class JavaRunnerService
 {
+    /// <summary>Longest source accepted for one run. The API rejects longer code before it gets here.</summary>
+    public const int MaxCodeChars = 5000;
+
+    // Output past this is drained and then thrown away, so a program printing
+    // in a loop cannot grow the server's memory. This is the size the API used
+    // to clip to after reading everything.
+    private const int MaxOutputChars = 10_000;
+
+    private static readonly TimeSpan GateWait = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan CompileTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan RunTimeout = TimeSpan.FromSeconds(5);
+
+    private const string SourceFile = "Practice.java";
+    private const string MainClass = "Main";
+
     private readonly SemaphoreSlim _gate = new(2);   // at most 2 programs at the same time
     private readonly string? _bin;
     private readonly string? _javacPath;
@@ -40,6 +56,14 @@ public class JavaRunnerService
     public string? JavacPath => _javacPath;
 
     private static string JavacFile => OperatingSystem.IsWindows() ? "javac.exe" : "javac";
+
+    /// <summary>
+    /// True when the text is worth handing to javac: not blank and within
+    /// <see cref="MaxCodeChars"/>. Callers use this to answer with a clear error
+    /// instead of starting a compiler for nothing.
+    /// </summary>
+    public static bool IsRunnableCode([NotNullWhen(true)] string? code) =>
+        !string.IsNullOrWhiteSpace(code) && code.Length <= MaxCodeChars;
 
     private static string? ResolveBin(string? configured)
     {
@@ -113,42 +137,50 @@ public class JavaRunnerService
 
     public async Task<RunResult> CompileAndRunAsync(string code)
     {
-        if (!await _gate.WaitAsync(TimeSpan.FromSeconds(10)))
+        if (!IsRunnableCode(code))
+            throw new ArgumentException("Code must be non-blank and within MaxCodeChars.", nameof(code));
+
+        if (!await _gate.WaitAsync(GateWait))
             return new RunResult { Stage = RunStage.Busy };
 
-        var dir = Path.Combine(Path.GetTempPath(), "jm-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
+        string? dir = null;
         try
         {
-            try
-            {
-                await File.WriteAllTextAsync(Path.Combine(dir, "Practice.java"), code, new UTF8Encoding(false));
+            // Inside the try so a failing temp folder cannot keep a gate slot.
+            dir = Path.Combine(Path.GetTempPath(), "jm-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
 
-                var compile = await RunAsync("javac", new[] { "-encoding", "UTF-8", "Practice.java" }, dir, 15000);
-                if (compile.TimedOut) return new RunResult { Stage = RunStage.CompileTimedOut };
-                if (compile.ExitCode != 0) return new RunResult { Stage = RunStage.CompileError, StdErr = compile.StdErr };
+            await File.WriteAllTextAsync(Path.Combine(dir, SourceFile), code, new UTF8Encoding(false));
 
-                var run = await RunAsync("java", new[] { "-Xmx64m", "-cp", dir, "Main" }, dir, 5000);
-                if (run.TimedOut) return new RunResult { Stage = RunStage.RunTimedOut };
-                if (run.ExitCode != 0) return new RunResult { Stage = RunStage.RuntimeError, StdErr = run.StdErr };
+            var compile = await RunAsync("javac", new[] { "-encoding", "UTF-8", SourceFile }, dir, CompileTimeout);
+            if (compile.TimedOut) return new RunResult { Stage = RunStage.CompileTimedOut };
+            if (compile.ExitCode != 0)
+                return new RunResult { Stage = RunStage.CompileError, StdErr = compile.StdErr };
 
-                return new RunResult { Stage = RunStage.Ok, StdOut = run.StdOut.Replace("\r\n", "\n").TrimEnd() };
-            }
-            catch (Exception ex) when (ex is Win32Exception or FileNotFoundException)
-            {
-                // javac/java is not installed, or Java:BinPath points at the wrong folder.
-                return new RunResult { Stage = RunStage.Unavailable };
-            }
+            var run = await RunAsync("java", new[] { "-Xmx64m", "-cp", dir, MainClass }, dir, RunTimeout);
+            if (run.TimedOut) return new RunResult { Stage = RunStage.RunTimedOut };
+            if (run.ExitCode != 0)
+                return new RunResult { Stage = RunStage.RuntimeError, StdErr = run.StdErr };
+
+            return new RunResult { Stage = RunStage.Ok, StdOut = run.StdOut.Replace("\r\n", "\n").TrimEnd() };
+        }
+        catch (Exception ex) when (ex is Win32Exception or FileNotFoundException)
+        {
+            // javac/java is not installed, or Java:BinPath points at the wrong folder.
+            return new RunResult { Stage = RunStage.Unavailable };
         }
         finally
         {
-            try { Directory.Delete(dir, true); } catch { /* temp folder, ignore */ }
+            if (dir != null)
+            {
+                try { Directory.Delete(dir, true); } catch { /* temp folder, ignore */ }
+            }
             _gate.Release();
         }
     }
 
     private async Task<(int ExitCode, bool TimedOut, string StdOut, string StdErr)> RunAsync(
-        string tool, string[] args, string workDir, int timeoutMs)
+        string tool, string[] args, string workDir, TimeSpan timeout)
     {
         var psi = new ProcessStartInfo(string.IsNullOrEmpty(_bin) ? tool : Path.Combine(_bin, tool))
         {
@@ -161,21 +193,41 @@ public class JavaRunnerService
         foreach (var a in args) psi.ArgumentList.Add(a);
 
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("Could not start " + tool);
-        var outTask = p.StandardOutput.ReadToEndAsync();
-        var errTask = p.StandardError.ReadToEndAsync();
+        using var stdout = p.StandardOutput;
+        using var stderr = p.StandardError;
+        using var deadline = new CancellationTokenSource(timeout);
 
-        var timedOut = false;
-        using var cts = new CancellationTokenSource(timeoutMs);
-        try { await p.WaitForExitAsync(cts.Token); }
-        catch (OperationCanceledException)
+        // The deadline covers both process exit and pipe closure. A child may
+        // still hold a pipe open after the direct process has exited.
+        var outTask = ReadCappedAsync(stdout, deadline.Token);
+        var errTask = ReadCappedAsync(stderr, deadline.Token);
+        try
         {
-            timedOut = true;
-            try { p.Kill(entireProcessTree: true); } catch { }
+            await Task.WhenAll(p.WaitForExitAsync(deadline.Token), outTask, errTask)
+                .WaitAsync(deadline.Token);
+            return (p.ExitCode, false, await outTask, await errTask);
         }
-        var stdout = await outTask;
-        var stderr = await errTask;
-        return (timedOut ? -1 : p.ExitCode, timedOut, Clip(stdout), Clip(stderr));
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            try { p.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
+            return (-1, true, "", "");
+        }
     }
 
-    private static string Clip(string s) => s.Length > 10_000 ? s[..10_000] : s;
+    private static async Task<string> ReadCappedAsync(StreamReader reader, CancellationToken cancellationToken)
+    {
+        var buffer = new char[4096];
+        var kept = new StringBuilder();
+        while (true)
+        {
+            var read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken);
+            if (read == 0) break;
+
+            var room = MaxOutputChars - kept.Length;
+            if (room > 0) kept.Append(buffer, 0, Math.Min(room, read));
+        }
+        return kept.ToString();
+    }
+
 }

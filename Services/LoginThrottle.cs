@@ -9,7 +9,9 @@ namespace JavaMaster.Api.Services;
 public sealed class LoginThrottle
 {
     private const int MaxFailures = 3;
+
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(1);
 
     private sealed class Entry
     {
@@ -20,6 +22,7 @@ public sealed class LoginThrottle
 
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
+    private DateTime _nextSweepUtc;
 
     public bool IsLocked(string key)
     {
@@ -28,23 +31,13 @@ public sealed class LoginThrottle
             if (!_entries.TryGetValue(key, out var entry)) return false;
 
             var now = DateTime.UtcNow;
-            if (entry.LockedUntilUtc > now) return true;
-
-            // The lock has run out, so the next failure starts a fresh window.
-            if (entry.LockedUntilUtc != default && entry.LockedUntilUtc <= now)
+            if (IsSpent(entry, now))
             {
                 _entries.Remove(key);
                 return false;
             }
 
-            // No lock, but the failure window may still be open: keep the count.
-            if (now - entry.FirstFailureUtc > Window)
-            {
-                _entries.Remove(key);
-                return false;
-            }
-
-            return false;
+            return entry.LockedUntilUtc > now;
         }
     }
 
@@ -53,7 +46,7 @@ public sealed class LoginThrottle
         lock (_gate)
         {
             var now = DateTime.UtcNow;
-            if (!_entries.TryGetValue(key, out var entry) || now - entry.FirstFailureUtc > Window)
+            if (!_entries.TryGetValue(key, out var entry) || IsSpent(entry, now))
             {
                 entry = new Entry { FirstFailureUtc = now };
                 _entries[key] = entry;
@@ -62,11 +55,33 @@ public sealed class LoginThrottle
             entry.Failures++;
             if (entry.Failures >= MaxFailures)
                 entry.LockedUntilUtc = now.Add(Window);
+
+            CleanUp(now);
         }
     }
 
     public void Reset(string key)
     {
         lock (_gate) _entries.Remove(key);
+    }
+
+    // Nothing is left to remember: the lock has run out, or it never became a
+    // lock and the counting window has closed.
+    private static bool IsSpent(Entry entry, DateTime now)
+    {
+        if (entry.LockedUntilUtc > now) return false;
+        if (entry.LockedUntilUtc != default) return true;
+        return now - entry.FirstFailureUtc > Window;
+    }
+
+    private void CleanUp(DateTime now)
+    {
+        if (now < _nextSweepUtc) return;
+        _nextSweepUtc = now.Add(SweepInterval);
+
+        var spent = _entries.Where(pair => IsSpent(pair.Value, now))
+                            .Select(pair => pair.Key)
+                            .ToList();
+        foreach (var key in spent) _entries.Remove(key);
     }
 }

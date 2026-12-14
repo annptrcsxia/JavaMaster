@@ -21,13 +21,14 @@
 <div class="progress" id="progress"></div>
 <div id="stage"></div>
 <img class="model" id="model" alt="James Gosling">
-<div class="bubbles" id="bubbles"></div>
+<div class="bubbles" id="bubbles" aria-live="polite"></div>
 
 <div class="modal" id="settingsModal"><div class="card">
   <button class="x" onclick="closeModal('settingsModal')">×</button>
   <h2>Settings</h2>
   <div class="row">Background Music<label class="tg"><input type="checkbox" id="bgT" checked onchange="setPref('backgroundMusicEnabled',this.checked)"><span></span></label></div>
   <div class="row">Sound effects<label class="tg"><input type="checkbox" id="sfxT" checked onchange="setPref('soundEffectsEnabled',this.checked)"><span></span></label></div>
+  <p class="pref-note" id="prefNote" role="status" aria-live="polite" hidden style="margin:-14px 0 0;font-size:13px;line-height:1.4;color:#ffb199"></p>
 </div></div>
 <div class="modal" id="exitModal"><div class="card">
   <h2>Exit Lesson?</h2><p>Are you sure you want to exit?<br>Your progress will not be saved.</p>

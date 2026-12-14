@@ -201,15 +201,38 @@ async function saveProfile() {
 }
 
 // ===== Avatar modal =====
+let avatarOpener = null;
+
 function showAvatarModal() {
-    document.getElementById('avatarModal').classList.add('active');
+    avatarOpener = document.activeElement;
+    const modal = document.getElementById('avatarModal');
+    modal.classList.add('active');
     selectedAvatar = currentAvatar;
     updateAvatarSelection();
+    const current = modal.querySelector('.avatar-option.selected') || modal.querySelector('.avatar-option');
+    if (current) current.focus();
 }
 
 function closeAvatarModal() {
-    document.getElementById('avatarModal').classList.remove('active');
+    const modal = document.getElementById('avatarModal');
+    if (!modal.classList.contains('active')) return;
+    modal.classList.remove('active');
+    const back = avatarOpener && avatarOpener !== document.body && document.contains(avatarOpener)
+        ? avatarOpener
+        : document.getElementById('editAvatar');
+    if (back) back.focus();
+    avatarOpener = null;
 }
+
+// Escape closes the avatar picker and hands focus back to where it started.
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    const modal = document.getElementById('avatarModal');
+    if (modal && modal.classList.contains('active')) {
+        e.preventDefault();
+        closeAvatarModal();
+    }
+});
 
 async function confirmAvatar() {
     const avatar = selectedAvatar;
@@ -232,7 +255,9 @@ async function confirmAvatar() {
 
 function updateAvatarSelection() {
     document.querySelectorAll('.avatar-option').forEach(function (option) {
-        option.classList.toggle('selected', option.dataset.avatar === selectedAvatar);
+        const selected = option.dataset.avatar === selectedAvatar;
+        option.classList.toggle('selected', selected);
+        option.setAttribute('aria-pressed', String(selected));
     });
 }
 
@@ -245,7 +270,13 @@ document.getElementById('avatarGrid').addEventListener('click', function (e) {
 });
 
 // ===== Start =====
+function showProfileError(show) {
+    const box = document.getElementById('profileLoadError');
+    if (box) box.hidden = !show;
+}
+
 async function loadPlayer() {
+    let loaded = true;
     try {
         const me = await JM.me();
         streakDays = me.streak ?? 0;
@@ -260,9 +291,18 @@ async function loadPlayer() {
         joinedDate = me.joinedDate || null;
         bestStreak = Math.max(me.bestStreak ?? 0, me.streak ?? 0);
     } catch (e) {
+        loaded = false;
         console.error('Could not load the player from the server', e);
     }
+    showProfileError(!loaded);
     initializeProfile();
+}
+
+const profileRetry = document.getElementById('profileLoadRetry');
+if (profileRetry) {
+    profileRetry.addEventListener('click', function () {
+        loadPlayer();
+    });
 }
 
 loadPlayer();

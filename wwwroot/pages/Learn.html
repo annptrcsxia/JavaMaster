@@ -56,6 +56,15 @@
                 <h2>Introduction to Java</h2>
             </div>
 
+            <!-- Shown only when the server could not be reached, so a dropped
+                 request is not mistaken for a path the learner has not opened -->
+            <div class="path-status" id="pathStatus" role="status" aria-live="polite" hidden
+                 style="align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 18px;padding:14px 18px;border-radius:16px;background:#2a211c;border:1px solid #6E4A3A;color:#FFF1DC;font-size:15px">
+                <span id="pathStatusText">We could not load your lesson path.</span>
+                <button type="button" id="pathRetry"
+                        style="margin-left:auto;padding:8px 18px;border-radius:12px;border:1px solid #E09F3E;background:transparent;color:#E09F3E;font:inherit;font-weight:600;cursor:pointer">Try again</button>
+            </div>
+
             <div class="lesson-path" id="lessonPath">
                 <div class="path-stage" id="pathStage">
                     <svg class="path-svg" id="pathSvg"></svg>
@@ -151,7 +160,9 @@
 
     <!-- Lesson Content modal -->
     <div class="lc-overlay" id="lcOverlay" hidden>
-        <div class="lc-card" role="dialog" aria-modal="true" aria-labelledby="lcTitle">
+        <div class="lc-card" role="dialog" aria-modal="true" aria-labelledby="lcTitle" style="position:relative">
+            <button type="button" id="lcClose" aria-label="Close"
+                    style="position:absolute;top:-10px;right:-10px;width:44px;height:44px;padding:0;border:none;border-radius:50%;background:#4a3a33;color:#F5E6D3;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35)">×</button>
             <div class="lc-head">
                 <h3 id="lcTitle">Lesson Content</h3>
                 <img src="/icons/graduation cap with books.png" alt="cap with books" class="lc-icon">
@@ -251,6 +262,29 @@
         lcOverlay.addEventListener('click', e => { if (e.target === lcOverlay) closeLessonContent(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lcOverlay.hidden) closeLessonContent(); });
 
+        document.getElementById('lcClose').addEventListener('click', closeLessonContent);
+
+        /* Tab stays inside the dialog while it is open, so the keyboard cannot
+           wander into the path behind it. */
+        const lcCard = lcOverlay.querySelector('.lc-card');
+
+        function trapLessonContentFocus(e) {
+            if (lcOverlay.hidden || e.key !== 'Tab') return;
+            const items = lcCard.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            if (!items.length) return;
+            const first = items[0], last = items[items.length - 1];
+            const inside = lcCard.contains(document.activeElement);
+            if (e.shiftKey && (!inside || document.activeElement === first)) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+
+        document.addEventListener('keydown', trapLessonContentFocus);
+
         const stage  = document.getElementById('pathStage');
         const holder = document.getElementById('lessonPath');
         const svg    = document.getElementById('pathSvg');
@@ -262,22 +296,48 @@
           how a node is drawn. Nothing about progress is kept in the browser.
         */
         function loadLessonProgress() {
-            fetch('/api/learn/path')
-                .then(r => {
-                    if (!r.ok) throw new Error('HTTP ' + r.status);
-                    return r.json();
-                })
+            setPathStatus('loading');
+            api('/learn/path')
                 .then(sections => {
                     const status = {};
                     (sections || []).forEach(s =>
                         (s.nodes || []).forEach(n => { status[n.id] = n.status; }));
                     applyNodeStates(status);
+                    setPathStatus('ready');
                 })
                 .catch(err => {
-                    // The server could not be reached, so nothing can be unlocked.
+                    // Nothing can be unlocked without the server, so the path
+                    // stays locked - but say why and leave a way to retry.
                     applyNodeStates({});
                     console.error('Could not load the learn path', err);
+                    setPathStatus('error');
                 });
+        }
+
+        /* The banner stays out of the way until something goes wrong. "loading"
+           only touches the button, so a first visit never flashes a message. */
+        function setPathStatus(state) {
+            const box  = document.getElementById('pathStatus');
+            const text = document.getElementById('pathStatusText');
+            const retry = document.getElementById('pathRetry');
+            if (!box) return;
+
+            if (state === 'error') {
+                box.hidden = false;
+                box.style.display = 'flex';
+                if (text) text.textContent = 'We could not load your lesson path. Check your connection, then try again.';
+                if (retry) { retry.disabled = false; retry.textContent = 'Try again'; }
+                return;
+            }
+
+            if (state === 'loading') {
+                if (retry) { retry.disabled = true; retry.textContent = 'Trying…'; }
+                return;
+            }
+
+            box.hidden = true;
+            box.style.display = '';
+            if (retry) { retry.disabled = false; retry.textContent = 'Try again'; }
         }
 
         function applyNodeStates(status) {
@@ -407,7 +467,21 @@
             });
         });
 
-        window.addEventListener('load', () => { fitStage(); loadLessonProgress(); });
+        // Retrying keeps the same request and clears the "already jumped" flag,
+        // so a path that failed to load still scrolls to the current node.
+        document.getElementById('pathRetry').addEventListener('click', () => {
+            jumped = false;
+            loadLessonProgress();
+        });
+
+        // The path is scaled to the space it has, so it is drawn as soon as this
+        // script runs. The node artwork can still be loading at that point, so
+        // the connectors are redrawn once every image has landed. Waiting for
+        // window.load to ask for the path would leave a slow font or image
+        // showing the markup's default instead of the learner's own progress.
+        fitStage();
+        loadLessonProgress();
+        window.addEventListener('load', () => { fitStage(); drawPath(); });
         window.addEventListener('resize', fitStage);
 
         /* ---------- Coins + notifications ---------- */

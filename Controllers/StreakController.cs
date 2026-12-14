@@ -27,7 +27,10 @@ public class StreakController : ControllerBase
         if (user.LastActivityDate != today.AddDays(-2) || user.CurrentStreak <= 0)
             return BadRequest(new { error = "There is no streak to repair." });
 
-        var item = await _db.ShopItems.FirstAsync(s => s.Code == "STREAK_REPAIR");
+        var item = await _db.ShopItems.FirstOrDefaultAsync(s => s.Code == "STREAK_REPAIR");
+        if (item == null)
+            return BadRequest(new { error = "Streak Repair is not available right now. Try again later." });
+
         var inv = await _db.UserInventory.FindAsync(user.Id, item.Id);
         if (inv == null || inv.Quantity < 1)
             return BadRequest(new { error = "You have no Streak Repair. Buy one in the shop." });
