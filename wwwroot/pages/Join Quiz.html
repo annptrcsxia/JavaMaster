@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Java Master - Join a Deck</title>
+  <title>Java Master - Join a Class Quiz</title>
   <link rel="icon" href="/logo/java-master-logo.webp" type="image/webp">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
@@ -372,9 +372,9 @@
     </header>
 
     <h1 class="title">Got a code?<br>Jump in.</h1>
-    <p class="sub">Type the 6-character code from your instructor to open a shared deck.</p>
+    <p class="sub">Type the 6-character class code from your instructor to join the live quiz.</p>
 
-    <div class="code" id="codeRow" role="group" aria-label="6-character quiz code">
+    <div class="code" id="codeRow" role="group" aria-label="6-character class code">
       <input class="code-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 1 of 6">
       <input class="code-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 2 of 6">
       <input class="code-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 3 of 6">
@@ -383,7 +383,7 @@
       <input class="code-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 6 of 6">
     </div>
 
-    <button type="button" class="join" id="joinBtn">Join deck</button>
+    <button type="button" class="join" id="joinBtn">Join class quiz</button>
     <p class="msg" id="joinMsg" role="status" aria-live="polite"></p>
     <a class="back" href="/pages/Lobby.html">Back to Lobby</a>
   </main>
@@ -456,16 +456,16 @@
       }
 
       btn.disabled = true;
-      msg.textContent = 'Looking up the deck...';
+      msg.textContent = 'Looking up the quiz...';
 
       try {
         const deck = await JM.deckByCode(code);
-        msg.textContent = 'Opening deck...';
+        msg.textContent = 'Opening quiz...';
         window.location.href = '/pages/Loading-screen.html?to=study&id=' + encodeURIComponent(deck.id);
       } catch (e) {
         msg.textContent = e.status === 404
-          ? 'No public deck matches that code.'
-          : (e.message || 'Could not open that deck. Try again.');
+          ? 'No public quiz matches that class code.'
+          : (e.message || 'Could not open that quiz. Try again.');
         row.classList.remove('shake');
         void row.offsetWidth;
         row.classList.add('shake');
