@@ -288,10 +288,11 @@ public class AccountApiTests
         var policy = await client.GetFromJsonAsync<JsonElement>("/api/auth/password-policy");
 
         Assert.Equal(8, policy.GetProperty("minLength").GetInt32());
-        Assert.True(policy.GetProperty("requireLetter").GetBoolean());
+        Assert.True(policy.GetProperty("requireUppercase").GetBoolean());
+        Assert.True(policy.GetProperty("requireLowercase").GetBoolean());
         Assert.True(policy.GetProperty("requireNumber").GetBoolean());
         Assert.True(policy.GetProperty("requireSymbol").GetBoolean());
-        Assert.True(policy.GetProperty("rules").GetArrayLength() >= 4);
+        Assert.True(policy.GetProperty("rules").GetArrayLength() >= 5);
     }
 
     [Fact]

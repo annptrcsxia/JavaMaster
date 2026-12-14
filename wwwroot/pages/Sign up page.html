@@ -112,6 +112,56 @@
             color: #24201c;
         }
 
+        .pw-rules {
+            list-style: none;
+            margin: 4px 0 14px;
+            padding: 0;
+            display: grid;
+            gap: 7px;
+        }
+
+        .pw-rule {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+            line-height: 1.2;
+            color: #8f8a85;
+            transition: color 0.15s;
+        }
+
+        .pw-rule-icon {
+            width: 16px;
+            height: 16px;
+            min-width: 16px;
+            border-radius: 50%;
+            border: 1.5px solid #77726d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .pw-rule-icon svg {
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+
+        .pw-rule.met {
+            color: #3ddc84;
+        }
+
+        .pw-rule.met .pw-rule-icon {
+            background: #2ecc71;
+            border-color: #2ecc71;
+        }
+
+        .pw-rule.met .pw-rule-icon svg {
+            opacity: 1;
+        }
+
         .terms-row {
             display: flex;
             align-items: flex-start;
@@ -319,6 +369,45 @@
                     </div>
                 </div>
 
+                <ul class="pw-rules" id="passwordRules">
+                    <li class="pw-rule" data-rule="length">
+                        <span class="pw-rule-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                        </span>
+                        At least 8 characters
+                    </li>
+                    <li class="pw-rule" data-rule="uppercase">
+                        <span class="pw-rule-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                        </span>
+                        At least one uppercase letter
+                    </li>
+                    <li class="pw-rule" data-rule="lowercase">
+                        <span class="pw-rule-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                        </span>
+                        At least one lowercase letter
+                    </li>
+                    <li class="pw-rule" data-rule="digit">
+                        <span class="pw-rule-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                        </span>
+                        At least one numeric digit
+                    </li>
+                    <li class="pw-rule" data-rule="special">
+                        <span class="pw-rule-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                        </span>
+                        At least one special character
+                    </li>
+                    <li class="pw-rule" data-rule="match">
+                        <span class="pw-rule-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                        </span>
+                        Passwords match
+                    </li>
+                </ul>
+
                 <label class="terms-row">
                     <input type="checkbox" id="termsCheckbox" class="terms-checkbox">
                     <span>
@@ -381,8 +470,31 @@
 
         function meetsPasswordPolicy(value) {
             return value.length >= 8 && value.length <= 128
-                && /[A-Za-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value);
+                && /[A-Z]/.test(value) && /[a-z]/.test(value)
+                && /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value);
         }
+
+        const passwordRules = document.querySelectorAll('.pw-rule');
+
+        function updatePasswordRules() {
+            const value = passwordInput.value;
+            const confirm = confirmPasswordInput.value;
+            const checks = {
+                length: value.length >= 8,
+                uppercase: /[A-Z]/.test(value),
+                lowercase: /[a-z]/.test(value),
+                digit: /[0-9]/.test(value),
+                special: /[^A-Za-z0-9]/.test(value),
+                match: value.length > 0 && value === confirm
+            };
+            passwordRules.forEach(rule => {
+                rule.classList.toggle('met', !!checks[rule.dataset.rule]);
+            });
+        }
+
+        passwordInput.addEventListener('input', updatePasswordRules);
+        confirmPasswordInput.addEventListener('input', updatePasswordRules);
+        updatePasswordRules();
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -397,7 +509,7 @@
                 return;
             }
             if (!meetsPasswordPolicy(password)) {
-                showError('Password must be 8-128 characters and include a letter, a number, and a symbol.');
+                showError('Password must be 8-128 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.');
                 return;
             }
             if (password !== confirmPassword) {

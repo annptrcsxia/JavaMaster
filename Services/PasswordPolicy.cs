@@ -25,9 +25,15 @@ public static class PasswordPolicy
             return false;
         }
 
-        if (!password.Any(char.IsLetter))
+        if (!password.Any(char.IsUpper))
         {
-            error = "Password must include at least one letter.";
+            error = "Password must include at least one uppercase letter.";
+            return false;
+        }
+
+        if (!password.Any(char.IsLower))
+        {
+            error = "Password must include at least one lowercase letter.";
             return false;
         }
 
@@ -52,13 +58,15 @@ public static class PasswordPolicy
     {
         minLength = MinLength,
         maxLength = MaxLength,
-        requireLetter = true,
+        requireUppercase = true,
+        requireLowercase = true,
         requireNumber = true,
         requireSymbol = true,
         rules = new[]
         {
             $"At least {MinLength} characters",
-            "At least one letter",
+            "At least one uppercase letter",
+            "At least one lowercase letter",
             "At least one number",
             "At least one symbol"
         }
